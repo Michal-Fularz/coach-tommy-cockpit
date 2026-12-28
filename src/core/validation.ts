@@ -97,6 +97,15 @@ export function isValidComparisonState(value: unknown): value is ComparisonState
 }
 
 const USER_PRESET_ID_RE = /^user-[a-z0-9-]+$/;
+const ISO_TIMESTAMP_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/;
+
+export function isIsoTimestamp(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    ISO_TIMESTAMP_RE.test(value) &&
+    !Number.isNaN(Date.parse(value))
+  );
+}
 
 export function isValidUserPreset(value: unknown): value is UserPreset {
   if (!isRecord(value)) return false;
@@ -104,7 +113,7 @@ export function isValidUserPreset(value: unknown): value is UserPreset {
   if (typeof value.name !== 'string') return false;
   const trimmed = value.name.trim();
   if (trimmed.length === 0 || trimmed.length > 60 || trimmed !== value.name) return false;
-  if (typeof value.savedAt !== 'string' || Number.isNaN(Date.parse(value.savedAt))) return false;
+  if (!isIsoTimestamp(value.savedAt)) return false;
   if (value.kind === 'handlebar') return isValidBarGeometry(value.spec);
   if (value.kind === 'stem') return isValidStemFitGeometry(value.spec);
   return false;

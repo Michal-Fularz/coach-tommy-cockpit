@@ -77,6 +77,8 @@ describe('user preset validation and ids', () => {
     expect(isValidUserPreset({ ...makeBarPreset(), name: '  padded  ' })).toBe(false);
     expect(isValidUserPreset({ ...makeBarPreset(), name: '' })).toBe(false);
     expect(isValidUserPreset({ ...makeBarPreset(), savedAt: 'not-a-date' })).toBe(false);
+    expect(isValidUserPreset({ ...makeBarPreset(), savedAt: '2026' })).toBe(false);
+    expect(isValidUserPreset({ ...makeBarPreset(), savedAt: '2026-12-28' })).toBe(false);
     expect(isValidUserPreset({ ...makeBarPreset(), kind: 'cockpit' })).toBe(false);
     expect(
       isValidUserPreset({ ...makeBarPreset(), spec: { ...BAR_SPEC, widthMm: 900 } }),
@@ -265,6 +267,10 @@ describe('JSON import validation and merge', () => {
       { label: 'wrong schema', result: validateImportBundle({ ...validBundle, schema: 'other' }) },
       { label: 'wrong version', result: validateImportBundle({ ...validBundle, version: 2 }) },
       { label: 'bad exportedAt', result: validateImportBundle({ ...validBundle, exportedAt: 'x' }) },
+      {
+        label: 'loose exportedAt',
+        result: validateImportBundle({ ...validBundle, exportedAt: '2026-12-28' }),
+      },
       {
         label: 'invalid comparison',
         result: validateImportBundle({

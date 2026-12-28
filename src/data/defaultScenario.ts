@@ -11,6 +11,7 @@ import type {
 export interface SetupVisual {
   id: SetupId;
   color: string;
+  textColor: string;
   soft: string;
   marker: 'circle' | 'diamond' | 'triangle';
   dash: 'solid' | 'long-dash' | 'dotted';
@@ -21,6 +22,7 @@ export const SETUP_VISUALS: Record<SetupId, SetupVisual> = {
   A: {
     id: 'A',
     color: '#14535c',
+    textColor: '#14535c',
     soft: '#e7eff0',
     marker: 'circle',
     dash: 'solid',
@@ -29,6 +31,7 @@ export const SETUP_VISUALS: Record<SetupId, SetupVisual> = {
   B: {
     id: 'B',
     color: '#c2571f',
+    textColor: '#a74717',
     soft: '#fbeee6',
     marker: 'diamond',
     dash: 'long-dash',
@@ -37,6 +40,7 @@ export const SETUP_VISUALS: Record<SetupId, SetupVisual> = {
   C: {
     id: 'C',
     color: '#6b4fa3',
+    textColor: '#6b4fa3',
     soft: '#f0ecf7',
     marker: 'triangle',
     dash: 'dotted',

@@ -35,7 +35,7 @@ function SummaryCard({
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-1.5">
             <h3 className="text-sm font-semibold text-ink">
-              <span style={{ color: visual.color }}>{setup.id}</span> · {setup.label}
+              <span style={{ color: visual.textColor }}>{setup.id}</span> · {setup.label}
             </h3>
             {setup.id === 'A' && (
               <span className="rounded-full bg-[var(--setup-a-soft)] px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide text-teal-dark">

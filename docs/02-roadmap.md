@@ -23,7 +23,7 @@
 - [x] `V1-005` Implement `src/core/summary.ts` plain-English delta generator per `04 §8`. — `src/core/summary.ts`, `summary.test.ts`
 - [x] `V1-006` Implement versioned `src/core/urlCodec.ts` (`#v=1&hta=...&a=...&b=...[&c=...]`) with strict validation and safe fallback. — `src/core/urlCodec.ts`, `urlCodec.test.ts`
 - [x] `V1-007` Implement `src/core/markdown.ts` delta-table Markdown formatter. — `src/core/markdown.ts`, `markdown.test.ts` + snapshot
-- [x] `V1-008` Vitest suite: mandatory TC1–TC6 (±0.02 mm), edge cases (all width modes, zero/max flare, rise, backsweep, extreme stem angles, boundary HTA, clamp-stack sensitivity), summary rules, URL round-trip + malformed inputs, Markdown snapshot. — `src/core/*.test.ts` (160 tests total across 9 files pass)
+- [x] `V1-008` Vitest suite: mandatory TC1–TC6 (±0.02 mm), edge cases (all width modes, zero/max flare, rise, backsweep, extreme stem angles, boundary HTA, clamp-stack sensitivity), summary rules, URL round-trip + malformed inputs, Markdown snapshot. — `src/core/*.test.ts` (166 tests total across 10 files pass)
 - [x] `V1-009` Gate: `npm run typecheck` and `npm test` green; `core/` has zero React/DOM imports and zero trigonometry outside `kinematics.ts`. — `npm run check:purity`, `scripts/check-purity.mjs`, CI step
 
 ### Rendering
@@ -48,7 +48,7 @@
 - [x] `V1-024` `src/data/storage.ts`: `localStorage` user presets (`cockpit-comparator:v1:user-presets`), versioned JSON export/import bundle with validation and friendly errors; unavailable-storage fallback. — `src/data/storage.ts`, `storage.test.ts` (19 tests), `src/core/validation.ts`
 - [x] `V1-025` Mobile layout: blueprint sticky dock (~42–46 vh) with stage toolbar, summary + KPI chips; scrollable control sheet, delta drawer with setup cards; one-thumb 390×844 check; no horizontal overflow at 360 px. — `src/App.tsx`, `CockpitViewport.tsx`; verified 390×844 & 360×800 (`scrollWidth == clientWidth`), dock height 371 px / sticky top 8 px
 - [x] `V1-026` Desktop layout: blueprint stage sheet with Side primary + Top/Front stacked, shared toolbar/legend, KPI strip + summary, Setup cards + delta table visible, sidebar controls. — `src/App.tsx`; verified 1440×900 and 1024×768
-- [x] `V1-027` Gate: full 390×844 single-thumb walkthrough; seeded Terrel delta table, KPI tiles, setup cards and summary match `04` TC6; `05 §11` visual acceptance checklist passes; custom preset survives reload; Copy A→B / Swap A↔B tests pass; keyboard/focus/contrast/touch-target accessibility pass. — browser walkthrough + 160 tests + `05 §11` verification note
+- [x] `V1-027` Gate: full 390×844 single-thumb walkthrough; seeded Terrel delta table, KPI tiles, setup cards and summary match `04` TC6; `05 §11` visual acceptance checklist passes; custom preset survives reload; Copy A→B / Swap A↔B tests pass; keyboard/focus/contrast/touch-target accessibility pass. — browser walkthrough + 166 tests + `05 §11` verification note
 
 ### Sharing, export & release
 
@@ -69,7 +69,7 @@ All items above checked and:
 4. Live GitHub Pages URL shows the tool (coming-soon page gone) and works on a 390×844 phone plus desktop.
 5. `docs/03-implementation-plan.md`, `docs/04-kinematics-and-verification-spec.md` and `docs/05-visual-direction.md` match what was built (or document any approved deviation); `05 §11` visual checklist passes; seeded Terrel TC6 values verified in the live UI.
 
-**Local status (2026-12-28):** exit-gate items 1, 2, 3 and 5 verified locally (typecheck/purity/160 tests/build zero warnings; share URL reload; JSON export→import round-trip; TC6 values in preview UI). Item 4 (live GitHub Pages URL) awaits commit/push to `main` and remains the only open v1.0 gate item; `V1-032` stays unchecked until then.
+**Local status (2026-12-28):** exit-gate items 1, 2, 3 and 5 verified locally (typecheck/purity/166 tests/build zero warnings; share URL reload; JSON export→import round-trip; TC6 values in preview UI). Item 4 (live GitHub Pages URL) awaits commit/push to `main` and remains the only open v1.0 gate item; `V1-032` stays unchecked until then.
 
 ## v1.1 — Fit intelligence
 

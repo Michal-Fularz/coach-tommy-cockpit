@@ -173,7 +173,8 @@ describe('decodeHash strict validation', () => {
     ['width out of range', `#v=1&hta=70.5&a=90,-6,10,10,40,999,cc,70,115,0,5,3&b=${DEFAULT_B_TOKEN}`],
     ['flare out of range', `#v=1&hta=70.5&a=90,-6,10,10,40,420,cc,70,115,0,40,3&b=${DEFAULT_B_TOKEN}`],
     ['empty field', `#v=1&hta=70.5&a=90,,10,10,40,420,cc,70,115,0,5,3&b=${DEFAULT_B_TOKEN}`],
-    ['encoded whitespace token', `#v=1&hta=70.5&a=%2D6,-6,10,10,40,420,cc,70,115,0,5,3&b=${DEFAULT_B_TOKEN}`],
+    ['encoded dash out of range', `#v=1&hta=70.5&a=%2D6,-6,10,10,40,420,cc,70,115,0,5,3&b=${DEFAULT_B_TOKEN}`],
+    ['encoded whitespace token', `#v=1&hta=70.5&a=90,%206,10,10,40,420,cc,70,115,0,5,3&b=${DEFAULT_B_TOKEN}`],
   ];
 
   malformed.forEach(([name, hash]) => {

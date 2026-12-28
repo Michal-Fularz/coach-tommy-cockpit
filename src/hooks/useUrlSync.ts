@@ -65,26 +65,18 @@ export async function shareComparisonLink(
 ): Promise<'shared' | 'copied' | 'cancelled' | 'failed'> {
   const url = buildShareUrl(state);
   if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
-    const shareAttempt = (async (): Promise<'shared' | 'cancelled' | 'share-failed'> => {
-      try {
-        await navigator.share({
-          title: 'Coach Tommy Cockpit',
-          text: 'Handlebar & stem comparison',
-          url,
-        });
-        return 'shared';
-      } catch (error) {
-        if (error instanceof DOMException && error.name === 'AbortError') {
-          return 'cancelled';
-        }
-        return 'share-failed';
+    try {
+      await navigator.share({
+        title: 'Coach Tommy Cockpit',
+        text: 'Handlebar & stem comparison',
+        url,
+      });
+      return 'shared';
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') {
+        return 'cancelled';
       }
-    })();
-    const timeout = new Promise<'timeout'>((resolve) => {
-      window.setTimeout(() => resolve('timeout'), 1200);
-    });
-    const outcome = await Promise.race([shareAttempt, timeout]);
-    if (outcome === 'shared' || outcome === 'cancelled') return outcome;
+    }
   }
   const copied = await copyTextToClipboard(url);
   return copied ? 'copied' : 'failed';

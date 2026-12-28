@@ -67,7 +67,7 @@ export function SideViewSvg({ setups, htaDeg, viewBox, pxPerMm, display }: Ortho
             <SegmentLine
               from={geometry.origin}
               to={geometry.clampEnd}
-              color="#8a8378"
+              color="var(--subtle)"
               strokeWidthPx={1.25}
               opacity={0.7}
               pxPerMm={pxPerMm}
@@ -75,7 +75,7 @@ export function SideViewSvg({ setups, htaDeg, viewBox, pxPerMm, display }: Ortho
             <SegmentLine
               from={geometry.origin}
               to={geometry.dustEnd}
-              color="#5c574f"
+              color="var(--muted)"
               strokeWidthPx={7}
               opacity={0.55}
               pxPerMm={pxPerMm}
@@ -83,7 +83,7 @@ export function SideViewSvg({ setups, htaDeg, viewBox, pxPerMm, display }: Ortho
             <SegmentLine
               from={geometry.dustEnd}
               to={geometry.spacersEnd}
-              color="#cfc8bd"
+              color="var(--border-strong)"
               strokeWidthPx={7}
               opacity={0.95}
               pxPerMm={pxPerMm}
@@ -91,7 +91,7 @@ export function SideViewSvg({ setups, htaDeg, viewBox, pxPerMm, display }: Ortho
             <SegmentLine
               from={geometry.spacersEnd}
               to={geometry.clampEnd}
-              color="#b8b0a3"
+              color="var(--subtle)"
               strokeWidthPx={7}
               opacity={0.75}
               pxPerMm={pxPerMm}

@@ -1,4 +1,4 @@
-import { isValidComparisonState, isValidUserPreset } from '../core/validation';
+import { isValidComparisonState, isValidUserPreset, isIsoTimestamp } from '../core/validation';
 import type { ComparisonState, ExportBundleV1, UserPreset } from '../core/types';
 
 export const USER_PRESETS_KEY = 'cockpit-comparator:v1:user-presets';
@@ -200,8 +200,8 @@ export function createExportBundle(
   now: Date = new Date(),
 ): ExportBundleV1 {
   return {
-    schema: 'coach-tommy-cockpit/export',
-    version: 1,
+    schema: EXPORT_SCHEMA,
+    version: EXPORT_VERSION,
     exportedAt: now.toISOString(),
     comparison: cloneComparison(state),
     userPresets: userPresets.map(cloneUserPreset),
@@ -242,7 +242,7 @@ export function validateImportBundle(value: unknown): ImportValidationResult {
   if (value.version !== EXPORT_VERSION) {
     return fail(`Unsupported export version: ${String(value.version)}.`);
   }
-  if (typeof value.exportedAt !== 'string' || Number.isNaN(Date.parse(value.exportedAt))) {
+  if (!isIsoTimestamp(value.exportedAt)) {
     return fail('The export timestamp is missing or invalid.');
   }
   if (!isValidComparisonState(value.comparison)) {

@@ -15,7 +15,7 @@ import type {
   StemFitGeometry,
   WidthMode,
 } from '../core/types';
-import { createDefaultScenario } from '../data/defaultScenario';
+import { createDefaultScenario, SETUP_VISUALS } from '../data/defaultScenario';
 
 export interface ApplyHandlebarPresetAction {
   type: 'APPLY_HANDLEBAR_PRESET';
@@ -259,7 +259,7 @@ export function comparisonReducer(
       if (!setupB) return state;
       const setupC: CockpitSetup = {
         id: 'C',
-        label: 'Option C',
+        label: SETUP_VISUALS.C.defaultLabel,
         stem: { ...setupB.stem },
         bar: { ...setupB.bar },
         ...(setupB.integratedPresetId

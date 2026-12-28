@@ -1,5 +1,5 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, sep } from 'node:path';
 
 const root = process.cwd();
 
@@ -26,28 +26,25 @@ function walk(dir, extensions) {
 }
 
 const violations = [];
+const relativePath = (file) => relative(root, file).split(sep).join('/');
 
-for (const file of walk(join(root, 'src/core'), ['.ts'])) {
-  const relativePath = relative(root, file);
+for (const file of walk(join(root, 'src/core'), ['.ts', '.tsx'])) {
+  const path = relativePath(file);
   const text = readFileSync(file, 'utf8');
-  if (/from ['"](react|react-dom)['"]/.test(text)) {
-    violations.push(`${relativePath}: imports React`);
+  if (/from ['"](?:react|react-dom)(?:\/|['"])/.test(text)) {
+    violations.push(`${path}: imports React`);
   }
   if (/\bwindow\b|\bdocument\b/.test(text)) {
-    violations.push(`${relativePath}: references a DOM global`);
-  }
-  if (relativePath !== 'src/core/kinematics.ts' && /Math\.(sin|cos|tan)\b/.test(text)) {
-    violations.push(`${relativePath}: trigonometry outside src/core/kinematics.ts`);
+    violations.push(`${path}: references a DOM global`);
   }
 }
 
-for (const target of ['src/components', 'src/state']) {
-  for (const file of walk(join(root, target), ['.ts', '.tsx'])) {
-    const relativePath = relative(root, file);
-    const text = readFileSync(file, 'utf8');
-    if (/Math\.(sin|cos|tan)\b/.test(text)) {
-      violations.push(`${relativePath}: trigonometry outside src/core/kinematics.ts`);
-    }
+for (const file of walk(join(root, 'src'), ['.ts', '.tsx'])) {
+  const path = relativePath(file);
+  if (path === 'src/core/kinematics.ts') continue;
+  const text = readFileSync(file, 'utf8');
+  if (/Math\.(sin|cos|tan)\b/.test(text)) {
+    violations.push(`${path}: trigonometry outside src/core/kinematics.ts`);
   }
 }
 

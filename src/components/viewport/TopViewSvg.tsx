@@ -76,7 +76,7 @@ export function TopViewSvg({ setups, htaDeg, viewBox, pxPerMm, display }: OrthoV
               <SegmentLine
                 from={geometry.origin}
                 to={geometry.steerer}
-                color="#8a8378"
+                color="var(--subtle)"
                 strokeWidthPx={1.25}
                 opacity={0.7}
                 pxPerMm={pxPerMm}

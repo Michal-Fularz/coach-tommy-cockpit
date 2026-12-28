@@ -26,12 +26,20 @@ export function SetupTabs({
             type="button"
             role="tab"
             aria-selected={active}
-            aria-controls={`setup-panel-${setup.id}`}
+            aria-controls={active ? `setup-panel-${setup.id}` : undefined}
             onClick={() => onSelect(setup.id)}
             className={`flex min-h-[44px] min-w-0 flex-1 items-center justify-center gap-1.5 border-l border-border-strong px-2 text-xs font-semibold transition-colors first:border-l-0 ${
-              active ? 'bg-[var(--setup-a-soft)] text-teal-dark' : 'bg-card text-ink hover:bg-bg'
+              active ? '' : 'bg-card text-ink hover:bg-bg'
             }`}
-            style={active ? { boxShadow: `inset 0 -3px 0 ${visual.color}` } : undefined}
+            style={
+              active
+                ? {
+                    background: visual.soft,
+                    color: visual.textColor,
+                    boxShadow: `inset 0 -3px 0 ${visual.color}`,
+                  }
+                : undefined
+            }
           >
             <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" className="shrink-0">
               <path

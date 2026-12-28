@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Minus, Plus } from 'lucide-react';
 import { formatNumber } from '../../core/format';
 
@@ -41,6 +41,7 @@ export function NumericStepper({
 }: NumericStepperProps) {
   const inputId = useId();
   const [text, setText] = useState(() => formatNumber(value, 2));
+  const skipNextBlurCommitRef = useRef(false);
 
   useEffect(() => {
     setText(formatNumber(value, 2));
@@ -101,14 +102,20 @@ export function NumericStepper({
             aria-label={label}
             onFocus={(event) => event.currentTarget.select()}
             onChange={(event) => setText(event.target.value)}
-            onBlur={(event) => commitText(event.target.value)}
+            onBlur={(event) => {
+              if (skipNextBlurCommitRef.current) {
+                skipNextBlurCommitRef.current = false;
+                return;
+              }
+              commitText(event.target.value);
+            }}
             onKeyDown={(event) => {
               if (event.key === 'Enter') {
                 event.preventDefault();
-                commitText(event.currentTarget.value);
                 event.currentTarget.blur();
               } else if (event.key === 'Escape') {
                 event.preventDefault();
+                skipNextBlurCommitRef.current = true;
                 setText(formatNumber(value, 2));
                 event.currentTarget.blur();
               }

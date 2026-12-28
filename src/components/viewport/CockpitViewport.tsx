@@ -142,9 +142,15 @@ export function CockpitViewport({
   const transforms =
     mode === 'custom' && customTransforms ? customTransforms : baseTransforms;
   const transformsRef = useRef<Record<ViewKey, ViewTransform>>(transforms);
-  transformsRef.current = transforms;
   const fitTransformsRef = useRef<Record<ViewKey, ViewTransform>>(fitTransforms);
-  fitTransformsRef.current = fitTransforms;
+
+  useEffect(() => {
+    transformsRef.current = transforms;
+  }, [transforms]);
+
+  useEffect(() => {
+    fitTransformsRef.current = fitTransforms;
+  }, [fitTransforms]);
 
   const observersRef = useRef<Partial<Record<ViewKey, ResizeObserver>>>({});
   const setViewNode = useCallback((view: ViewKey, node: HTMLDivElement | null) => {

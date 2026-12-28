@@ -39,12 +39,8 @@ const actionButtonClass =
   'inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-lg border border-border-strong bg-card px-2.5 text-xs font-semibold text-ink transition-colors hover:bg-bg';
 
 export default function App() {
-  const initialResolutionRef = useRef<InitialStateResolution | null>(null);
-  const [state, dispatch] = useReducer(comparisonReducer, undefined, () => {
-    const resolution = resolveInitialState();
-    initialResolutionRef.current = resolution;
-    return resolution.state;
-  });
+  const [initialResolution] = useState<InitialStateResolution>(() => resolveInitialState());
+  const [state, dispatch] = useReducer(comparisonReducer, initialResolution.state);
 
   const isDesktopWide = useMediaQuery('(min-width: 768px)');
   const isSidebarLayout = useMediaQuery('(min-width: 1024px)');
@@ -64,30 +60,24 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const resolution = initialResolutionRef.current;
-    if (!resolution) return;
-    if (resolution.hadMalformedHash && typeof window !== 'undefined') {
-      window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+    if (initialResolution.hadMalformedHash && typeof window !== 'undefined') {
+      window.history.replaceState(
+        null,
+        '',
+        `${window.location.pathname}${window.location.search}`,
+      );
     }
-    if (resolution.notice) showToast(resolution.notice);
-  }, [showToast]);
+    if (initialResolution.notice) showToast(initialResolution.notice);
+  }, [initialResolution, showToast]);
 
-  const presetStoreRef = useRef<UserPresetStore | null>(null);
-  if (!presetStoreRef.current) {
-    presetStoreRef.current = createUserPresetStore();
-  }
+  const [presetStore] = useState<UserPresetStore>(() => createUserPresetStore());
   const [userPresets, setUserPresets] = useState<UserPreset[]>([]);
 
   useEffect(() => {
-    const store = presetStoreRef.current;
-    if (!store) return;
-    const result = store.read();
+    const result = presetStore.read();
     setUserPresets(result.presets);
-    if (result.notice) {
-      toastCounterRef.current += 1;
-      setToast({ id: toastCounterRef.current, text: result.notice });
-    }
-  }, []);
+    if (result.notice) showToast(result.notice);
+  }, [presetStore, showToast]);
 
   useUrlSync(state);
 
@@ -208,9 +198,9 @@ export default function App() {
       };
     }
     const next = [...userPresets, preset];
-    const result = presetStoreRef.current?.write(next);
-    setUserPresets(result?.presets ?? next);
-    if (result?.notice) {
+    const result = presetStore.write(next);
+    setUserPresets(result.presets);
+    if (result.notice) {
       showToast(`${result.notice} Saved "${name}" for this session.`);
     } else {
       showToast(`Saved ${customPresetKind} preset "${name}".`);
@@ -219,9 +209,9 @@ export default function App() {
 
   const handleDeleteUserPreset = (id: string) => {
     const next = userPresets.filter((preset) => preset.id !== id);
-    const result = presetStoreRef.current?.write(next);
-    setUserPresets(result?.presets ?? next);
-    showToast(result?.notice ?? 'Deleted preset.');
+    const result = presetStore.write(next);
+    setUserPresets(result.presets);
+    showToast(result.notice ?? 'Deleted preset.');
   };
 
   const handleShare = async () => {
@@ -273,8 +263,8 @@ export default function App() {
     }
     dispatch({ type: 'LOAD_STATE', state: result.comparison });
     const merge = mergeUserPresets(userPresets, result.userPresets);
-    const writeResult = presetStoreRef.current?.write(merge.merged);
-    setUserPresets(writeResult?.presets ?? merge.merged);
+    const writeResult = presetStore.write(merge.merged);
+    setUserPresets(writeResult.presets);
     setActiveSetupId('A');
     setSelectedComparisonIndex(0);
     const presetSummary =

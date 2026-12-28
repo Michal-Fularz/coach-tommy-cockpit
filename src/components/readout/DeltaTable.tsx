@@ -71,8 +71,8 @@ export function DeltaTable({
               })}
             </tr>
             <tr>
-              {comparisons.map((comparison, index) => (
-                <ComparisonSubHeader key={comparison.label} first={index === 0} />
+              {comparisons.map((comparison) => (
+                <ComparisonSubHeader key={comparison.label} />
               ))}
             </tr>
           </thead>
@@ -85,13 +85,12 @@ export function DeltaTable({
                 >
                   {row.label}
                 </th>
-                {comparisons.map((comparison, index) => {
+                {comparisons.map((comparison) => {
                   const point = comparison.delta[row.key];
                   return (
                     <ComparisonCells
                       key={`${comparison.label}-${row.key}`}
                       point={point}
-                      first={index === 0}
                     />
                   );
                 })}
@@ -129,7 +128,7 @@ export function DeltaTable({
                 return (
                   <tr key={setup.id} className="border-t border-border">
                     <th scope="row" className="py-1 pr-2 text-left font-semibold text-ink">
-                      <span style={{ color: visual.color }}>{setup.id}</span>{' '}
+                      <span style={{ color: visual.textColor }}>{setup.id}</span>{' '}
                       <span className="font-normal text-muted">{setup.label}</span>
                     </th>
                     <td className="px-2 py-1 text-right text-ink">
@@ -152,15 +151,10 @@ export function DeltaTable({
   );
 }
 
-function ComparisonSubHeader({ first }: { first: boolean }) {
+function ComparisonSubHeader() {
   return (
     <>
-      <th
-        scope="col"
-        className={`px-2 py-1 text-right text-[10px] font-semibold text-muted ${
-          first ? 'border-l border-border' : ''
-        }`}
-      >
+      <th scope="col" className="border-l border-border px-2 py-1 text-right text-[10px] font-semibold text-muted">
         ΔX
       </th>
       <th scope="col" className="px-2 py-1 text-right text-[10px] font-semibold text-muted">
@@ -173,10 +167,10 @@ function ComparisonSubHeader({ first }: { first: boolean }) {
   );
 }
 
-function ComparisonCells({ point, first }: { point: PointDelta; first: boolean }) {
+function ComparisonCells({ point }: { point: PointDelta }) {
   return (
     <>
-      <td className={`px-2 py-1.5 text-right align-top ${first ? 'border-l border-border' : ''}`}>
+      <td className="border-l border-border px-2 py-1.5 text-right align-top">
         <div className="font-semibold tabular text-ink">{formatSigned(point.dx, 1)}</div>
         <div className="text-[10px] leading-tight text-muted">
           {directionLabel('x', point.dx)}
