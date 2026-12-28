@@ -1,0 +1,113 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #f6f4f0;
+  --card: #ffffff;
+  --ink: #2b2b2b;
+  --muted: #5c574f;
+  --subtle: #8a8378;
+  --border: #e3ded6;
+  --border-strong: #cfc8bd;
+  --teal: #14535c;
+  --teal-dark: #0f3f46;
+  --accent: #c2571f;
+  --accent-hover: #a74717;
+  --setup-c: #6b4fa3;
+  --setup-a-soft: #e7eff0;
+  --setup-b-soft: #fbeee6;
+  --setup-c-soft: #f0ecf7;
+  --grid-minor: #f1ede6;
+  --grid-major: #ddd6cb;
+  --warning-bg: #fff7e8;
+  --warning-border: #e6c992;
+  --warning-ink: #7a4a0d;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-subtle: var(--subtle);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-teal: var(--teal);
+  --color-teal-dark: var(--teal-dark);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-setup-c: var(--setup-c);
+  --color-setup-a-soft: var(--setup-a-soft);
+  --color-setup-b-soft: var(--setup-b-soft);
+  --color-setup-c-soft: var(--setup-c-soft);
+  --color-warning-bg: var(--warning-bg);
+  --color-warning-border: var(--warning-border);
+  --color-warning-ink: var(--warning-ink);
+  --font-sans: -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 15.5px;
+    line-height: 1.55;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--teal);
+    outline-offset: 2px;
+  }
+
+  button,
+  input,
+  select {
+    font: inherit;
+    color: inherit;
+  }
+
+  a {
+    color: var(--teal);
+    text-underline-offset: 2px;
+  }
+
+  a:hover {
+    color: var(--accent-hover);
+  }
+}
+
+@layer utilities {
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .eyebrow {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

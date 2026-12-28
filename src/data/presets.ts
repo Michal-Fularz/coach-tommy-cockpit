@@ -1,0 +1,442 @@
+import type { CatalogPreset } from '../core/types';
+
+export const LAST_VERIFIED_DATE = '2026-12-28';
+
+export const CATALOG_PRESETS: CatalogPreset[] = [
+  {
+    kind: 'handlebar',
+    meta: {
+      id: 'pro-plt-compact-38-2021',
+      name: 'PRO PLT Compact 38 (2021)',
+      sourceUrl: 'https://racycles.com/products/pro-plt-compact-handlebar',
+      modelYearOrSku: '2021 · PRHA0341 (380 mm)',
+      lastVerified: LAST_VERIFIED_DATE,
+      measureMethod: 'hood-cc',
+      sourceNote:
+        'PRO archive lists PRHA0341 as 380 mm with 75 mm reach / 128 mm drop; current PRO PLT Compact SKUs (PRHA0644–0649) are a later generation. Width quoted centre-to-centre; rise and backsweep not published (nominal 0).',
+      material: 'alloy',
+      barBoreMm: 31.8,
+    },
+    spec: {
+      widthMm: 380,
+      widthMode: 'hood-cc',
+      reachMm: 75,
+      dropMm: 128,
+      riseMm: 0,
+      flareDeg: 0,
+      backsweepDeg: 0,
+    },
+  },
+  {
+    kind: 'handlebar',
+    meta: {
+      id: 'coefficient-rr-38',
+      name: 'Coefficient RR 38',
+      sourceUrl: 'https://coefficientcycling.com/products/rr-road-race-handlebar',
+      modelYearOrSku: 'Coefficient RR 38 cm (carbon)',
+      lastVerified: LAST_VERIFIED_DATE,
+      measureMethod: 'hood-cc',
+      sourceNote:
+        'Official page: 77 mm reach, 127 mm drop, 7° flare, 12° sweep, 15° slope, 56 mm clamp area. Widths 36–44 cm with drop width 40–46 cm C-C, confirming nominal width at the hoods. 15° downslope not modelled.',
+      material: 'carbon',
+      clampZoneMm: 56,
+      barBoreMm: 31.8,
+    },
+    spec: {
+      widthMm: 380,
+      widthMode: 'hood-cc',
+      reachMm: 77,
+      dropMm: 127,
+      riseMm: 0,
+      flareDeg: 7,
+      backsweepDeg: 12,
+    },
+  },
+  {
+    kind: 'handlebar',
+    meta: {
+      id: 'zipp-sl-80-race-38',
+      name: 'Zipp SL 80 Race 38',
+      sourceUrl: 'https://www.sram.com/en/zipp/models/hb-dbsl-80r-a1',
+      modelYearOrSku: 'HB-DBSL-80R-A1 (38 cm)',
+      lastVerified: LAST_VERIFIED_DATE,
+      measureMethod: 'hood-cc',
+      sourceNote:
+        'Official page: 80 mm reach, 125 mm drop, 5° drop flare, 8° outsweep, width centre-to-centre, carbon. 8° outsweep and down-swept aero top not modelled; backsweep not published (nominal 0).',
+      material: 'carbon',
+      barBoreMm: 31.8,
+    },
+    spec: {
+      widthMm: 380,
+      widthMode: 'hood-cc',
+      reachMm: 80,
+      dropMm: 125,
+      riseMm: 0,
+      flareDeg: 5,
+      backsweepDeg: 0,
+    },
+  },
+  {
+    kind: 'handlebar',
+    meta: {
+      id: 'pro-discover-12-38',
+      name: 'PRO Discover 12 38',
+      sourceUrl: 'https://www.pro-bikegear.com/products/pro-discover-12-alloy-handlebar',
+      modelYearOrSku: 'PRHA0662 (38 cm)',
+      lastVerified: LAST_VERIFIED_DATE,
+      measureMethod: 'hood-cc',
+      sourceNote:
+        'Official page: 110 mm drop, 70 mm reach, 3° outsweep, 12° flare, widths 380–440 mm, AL-6066. Outsweep not modelled; backsweep and rise not published (nominal 0).',
+      material: 'alloy',
+      barBoreMm: 31.8,
+    },
+    spec: {
+      widthMm: 380,
+      widthMode: 'hood-cc',
+      reachMm: 70,
+      dropMm: 110,
+      riseMm: 0,
+      flareDeg: 12,
+      backsweepDeg: 0,
+    },
+  },
+  {
+    kind: 'handlebar',
+    meta: {
+      id: 'syncros-hb-r502-al2-360',
+      name: 'Syncros HB-R502-AL2 360',
+      sourceUrl: 'https://www.syncros.com/in/en/product/syncros-hb-r502-al2-handlebar',
+      modelYearOrSku: '426843 (360 mm)',
+      lastVerified: LAST_VERIFIED_DATE,
+      measureMethod: 'hood-cc',
+      sourceNote:
+        'Official page: compact bend 67 mm reach / 115 mm drop, 12° flare, lengths 360–420 mm, AL6061. Backsweep not published (nominal 0).',
+      material: 'alloy',
+      barBoreMm: 31.8,
+    },
+    spec: {
+      widthMm: 360,
+      widthMode: 'hood-cc',
+      reachMm: 67,
+      dropMm: 115,
+      riseMm: 0,
+      flareDeg: 12,
+      backsweepDeg: 0,
+    },
+  },
+  {
+    kind: 'handlebar',
+    meta: {
+      id: 'deda-superzero-rs-alloy-38',
+      name: 'Deda Superzero RS Alloy 38 (O-O)',
+      sourceUrl: 'https://bici.cc/products/deda-superzero-rs-alloy-handlebar-38cm',
+      modelYearOrSku: 'DED-SZRSHBAL-38',
+      lastVerified: LAST_VERIFIED_DATE,
+      measureMethod: 'oo',
+      sourceNote:
+        'Authorised dealer listing: widths measured outside-to-outside; RHM-EVO 75 mm reach / 120 mm drop, 6° flare, 7050 alloy, 31.7 mm clamp. Backsweep not published (nominal 0).',
+      material: 'alloy',
+      barBoreMm: 31.7,
+    },
+    spec: {
+      widthMm: 380,
+      widthMode: 'oo',
+      reachMm: 75,
+      dropMm: 120,
+      riseMm: 0,
+      flareDeg: 6,
+      backsweepDeg: 0,
+    },
+  },
+  {
+    kind: 'handlebar',
+    meta: {
+      id: 'fsa-energy-super-compact-38',
+      name: 'FSA Energy Super Compact 38 (drop-end)',
+      sourceUrl: 'https://www.fsaproshop.com/products/energy-super-compact-handlebar',
+      modelYearOrSku: '185-0024035090 (38 cm)',
+      lastVerified: LAST_VERIFIED_DATE,
+      measureMethod: 'drop-cc',
+      sourceNote:
+        'Official FSA Proshop: 120 mm drop, 70 mm reach, 4° outward bend, AL7050, 110 mm round centre section. Widths quoted centre-to-centre at the drop ends (FSA convention); rise and backsweep not published (nominal 0).',
+      material: 'alloy',
+      clampZoneMm: 110,
+      barBoreMm: 31.8,
+    },
+    spec: {
+      widthMm: 380,
+      widthMode: 'drop-cc',
+      reachMm: 70,
+      dropMm: 120,
+      riseMm: 0,
+      flareDeg: 4,
+      backsweepDeg: 0,
+    },
+  },
+  {
+    kind: 'handlebar',
+    meta: {
+      id: 'deda-zero2-rhm-42',
+      name: 'Deda Zero2 RHM 42 (O-O)',
+      sourceUrl:
+        'https://365cycles.com/products/deda-elementi-zero-2-rhm-alloy-bar-aluminum-dphb1759-bicycle-drop-road-handlebar',
+      modelYearOrSku: 'DPHB1759 (42 cm)',
+      lastVerified: LAST_VERIFIED_DATE,
+      measureMethod: 'oo',
+      sourceNote:
+        'Authorised dealer listing: 42 cm outside-to-outside, 75 mm reach / 130 mm drop centre-to-centre, 0° flare, 0° sweep, 6061 alloy, 31.8 mm clamp.',
+      material: 'alloy',
+      barBoreMm: 31.8,
+    },
+    spec: {
+      widthMm: 420,
+      widthMode: 'oo',
+      reachMm: 75,
+      dropMm: 130,
+      riseMm: 0,
+      flareDeg: 0,
+      backsweepDeg: 0,
+    },
+  },
+  {
+    kind: 'handlebar',
+    meta: {
+      id: 'zipp-service-course-70-xplr-42',
+      name: 'Zipp Service Course 70 XPLR 42',
+      sourceUrl: 'https://www.sram.com/en/zipp/models/hb-dbsc-70x-a2',
+      modelYearOrSku: 'HB-DBSC-70X-A2 (42 cm)',
+      lastVerified: LAST_VERIFIED_DATE,
+      measureMethod: 'hood-cc',
+      sourceNote:
+        'Official page: 70 mm reach, 115 mm drop, 5° drop flare, 11° outsweep, 3° backsweep, 100 mm clamping area; width centre-to-centre 42/44/46 cm. 11° outsweep not modelled; the single-flare model yields 440.1 mm Drop C-C. Seeded default bar in both setups A and B.',
+      material: 'alloy',
+      clampZoneMm: 100,
+      barBoreMm: 31.8,
+    },
+    spec: {
+      widthMm: 420,
+      widthMode: 'hood-cc',
+      reachMm: 70,
+      dropMm: 115,
+      riseMm: 0,
+      flareDeg: 5,
+      backsweepDeg: 3,
+    },
+  },
+  {
+    kind: 'handlebar',
+    meta: {
+      id: 'specialized-hover-alloy-40',
+      name: 'Specialized Hover Alloy 40',
+      sourceUrl:
+        'https://www.specialized.com/us/en/hover-alloy-handlebars--15mm-rise-plus-flare/p/155205',
+      modelYearOrSku: 'Hover Alloy 15 mm Rise + Flare (40 cm)',
+      lastVerified: LAST_VERIFIED_DATE,
+      measureMethod: 'hood-cc',
+      sourceNote:
+        'Official page: 70 mm reach, 103 mm drop, 12° flare, 15 mm rise, 6061 butted alloy. The older working note (75/123, 0° flare) does not match the current Hover Alloy listing, which was used instead. Width is stated at the hoods; backsweep not published (nominal 0).',
+      material: 'alloy',
+      barBoreMm: 31.8,
+    },
+    spec: {
+      widthMm: 400,
+      widthMode: 'hood-cc',
+      reachMm: 70,
+      dropMm: 103,
+      riseMm: 15,
+      flareDeg: 12,
+      backsweepDeg: 0,
+    },
+  },
+  {
+    kind: 'handlebar',
+    meta: {
+      id: 'ritchey-wcs-venturemax-42',
+      name: 'Ritchey WCS VentureMax 42',
+      sourceUrl: 'https://ritcheylogic.com/bike/handlebars/wcs-venturemax-handlebar',
+      modelYearOrSku: 'WCS VentureMax 42 cm (7050 alloy)',
+      lastVerified: LAST_VERIFIED_DATE,
+      measureMethod: 'hood-cc',
+      sourceNote:
+        'Official page: 75 mm reach, 102 mm drop, 24° drop flare, 6° flare-out (not modelled), 4.6° backsweep, widths 40–46 cm. Ritchey measures width at the initial bend, mapped to Hood C-C as the nearest convention; rise not published (nominal 0).',
+      material: 'alloy',
+      barBoreMm: 31.8,
+    },
+    spec: {
+      widthMm: 420,
+      widthMode: 'hood-cc',
+      reachMm: 75,
+      dropMm: 102,
+      riseMm: 0,
+      flareDeg: 24,
+      backsweepDeg: 4.6,
+    },
+  },
+  {
+    kind: 'handlebar',
+    meta: {
+      id: 'acid-road-omne-5-120-36',
+      name: 'ACID Road OMNE 5° 120 36',
+      sourceUrl: 'https://www.cube.eu/acid-handlebar-road-omne-31.8-50-120/94906',
+      modelYearOrSku: '94906 (W 360 mm)',
+      lastVerified: LAST_VERIFIED_DATE,
+      measureMethod: 'hood-cc',
+      sourceNote:
+        'Official Cube/ACID page: 120 mm drop, 70 mm reach, 5° flare, 0° outsweep, 0° frontsweep, widths 360–440 mm, aluminium. Backsweep and rise not published (nominal 0).',
+      material: 'alloy',
+      barBoreMm: 31.8,
+    },
+    spec: {
+      widthMm: 360,
+      widthMode: 'hood-cc',
+      reachMm: 70,
+      dropMm: 120,
+      riseMm: 0,
+      flareDeg: 5,
+      backsweepDeg: 0,
+    },
+  },
+  {
+    kind: 'stem',
+    meta: {
+      id: 'profile-design-one-seventeen-100',
+      name: 'Profile Design 1/Seventeen 100',
+      sourceUrl: 'https://profile-design.com/products/1-seventeen-copy',
+      modelYearOrSku: '1/Seventeen ±17° × 100 mm',
+      lastVerified: LAST_VERIFIED_DATE,
+      sourceNote:
+        'Official page: stack height 40 mm, clamp width 40 mm, 4-bolt faceplate, 3D-forged 6061-T6 alloy, 31.8 mm bar clamp, 1-1/8" steerer.',
+      material: 'alloy',
+      faceplateWidthMm: 40,
+      barBoreMm: 31.8,
+      steererDiameter: '1-1/8"',
+    },
+    spec: {
+      lengthMm: 100,
+      angleDeg: -17,
+      clampStackMm: 40,
+    },
+  },
+  {
+    kind: 'stem',
+    meta: {
+      id: 'ritchey-comp-4-axis-44-100',
+      name: 'Ritchey Comp 4-Axis-44 100',
+      sourceUrl: 'https://ritcheylogic.com/bike/stems/comp-4-axis-44-84d-stem',
+      modelYearOrSku: 'Comp 4-Axis-44 84D (100 mm)',
+      lastVerified: LAST_VERIFIED_DATE,
+      sourceNote:
+        'Official page: 84°/6° angle, 44 mm faceplate/bar clamp width, 42 mm steerer height, 6061 alloy, 1-1/8" steerer. Working note clamp stack 44 corrected to the published 42 mm steerer height.',
+      material: 'alloy',
+      faceplateWidthMm: 44,
+      barBoreMm: 31.8,
+      steererDiameter: '1-1/8"',
+    },
+    spec: {
+      lengthMm: 100,
+      angleDeg: -6,
+      clampStackMm: 42,
+    },
+  },
+  {
+    kind: 'stem',
+    meta: {
+      id: 'fsa-energy-stem-100',
+      name: 'FSA Energy Stem 100',
+      sourceUrl: 'https://www.fsaproshop.com/products/energy-stem',
+      modelYearOrSku: '175-0001007093 (100 mm)',
+      lastVerified: LAST_VERIFIED_DATE,
+      sourceNote:
+        'Official FSA Proshop: ±6° × 80–130 mm, 31.8 mm clamp, 40 mm fork clamp stack height, 3D-forged AL2014, 4-bolt sculpted SL faceplate. Faceplate width not published.',
+      material: 'alloy',
+      barBoreMm: 31.8,
+    },
+    spec: {
+      lengthMm: 100,
+      angleDeg: -6,
+      clampStackMm: 40,
+    },
+  },
+  {
+    kind: 'stem',
+    meta: {
+      id: 'pro-plt-stem-100',
+      name: 'PRO PLT Stem 100',
+      sourceUrl: 'https://www.pro-bikegear.com/products/pro-plt-stem',
+      modelYearOrSku: 'PLT Stem ±6° × 100 mm',
+      lastVerified: LAST_VERIFIED_DATE,
+      sourceNote:
+        'Official page: AL2014 alloy, 31.8 mm clamp, ±6°/±17°, 50–130 mm. Stack height 40 mm per authorised dealer listings (Performance Bicycle, Cycle Addicts); faceplate width not published.',
+      material: 'alloy',
+      barBoreMm: 31.8,
+    },
+    spec: {
+      lengthMm: 100,
+      angleDeg: -6,
+      clampStackMm: 40,
+    },
+  },
+  {
+    kind: 'cockpit',
+    meta: {
+      id: 'syncros-creston-ic-sl-x-420-100',
+      name: 'Syncros Creston iC SL X 420 × 100',
+      sourceUrl:
+        'https://www.syncros.com/us/en/product/syncros-creston-ic-sl-x-420mm-integrated-cockpit',
+      modelYearOrSku: '2880890135221 (420 mm × 100 mm)',
+      lastVerified: LAST_VERIFIED_DATE,
+      measureMethod: 'hood-cc',
+      sourceNote:
+        'Official page: angle -6°, 16° flare, 60 mm reach / 115 mm drop, 420 mm width, lengths 70–120 mm, 1-1/4" steerer, carbon. Clamp stack (modelled 40 mm), rise, backsweep and width convention (treated as Hood C-C) are not explicitly published.',
+      material: 'carbon',
+      steererDiameter: '1-1/4"',
+    },
+    stem: {
+      lengthMm: 100,
+      angleDeg: -6,
+      clampStackMm: 40,
+    },
+    bar: {
+      widthMm: 420,
+      widthMode: 'hood-cc',
+      reachMm: 60,
+      dropMm: 115,
+      riseMm: 0,
+      flareDeg: 16,
+      backsweepDeg: 0,
+    },
+  },
+  {
+    kind: 'cockpit',
+    meta: {
+      id: 'deda-alanera-dcr-420-100',
+      name: 'Deda Alanera DCR 420 × 100 (O-O)',
+      sourceUrl: 'https://racycles.com/products/deda-alanera-dcr-handlebar',
+      modelYearOrSku: 'Alanera DCR 100 × 420 mm (O-O)',
+      lastVerified: LAST_VERIFIED_DATE,
+      measureMethod: 'oo',
+      sourceNote:
+        'Authorised dealer listing: RHM 75 mm reach / 130 mm drop, stem angle -8°, widths measured outside-to-outside (40/42/44 cm), stem 90–120 mm, full carbon. Flare, backsweep, rise and clamp stack not published (modelled 0° / 0° / 0° / 40 mm nominal).',
+      material: 'carbon',
+      barBoreMm: 31.8,
+    },
+    stem: {
+      lengthMm: 100,
+      angleDeg: -8,
+      clampStackMm: 40,
+    },
+    bar: {
+      widthMm: 420,
+      widthMode: 'oo',
+      reachMm: 75,
+      dropMm: 130,
+      riseMm: 0,
+      flareDeg: 0,
+      backsweepDeg: 0,
+    },
+  },
+];
+
+export function getCatalogPresetsByKind(kind: CatalogPreset['kind']): CatalogPreset[] {
+  return CATALOG_PRESETS.filter((preset) => preset.kind === kind);
+}

@@ -1,0 +1,327 @@
+import { describe, expect, it } from 'vitest';
+import { isValidUserPreset } from '../core/validation';
+import type { BarGeometry, ExportBundleV1, StemFitGeometry, UserPreset } from '../core/types';
+import { createDefaultScenario } from './defaultScenario';
+import {
+  createExportBundle,
+  createUserPresetId,
+  createUserPresetStore,
+  EXPORT_SCHEMA,
+  exportFilename,
+  mergeUserPresets,
+  parseImportText,
+  parseUserPresetList,
+  serializeExportBundle,
+  USER_PRESETS_KEY,
+  validateImportBundle,
+} from './storage';
+import type { StorageLike, ImportValidationResult } from './storage';
+
+class MemoryStorage implements StorageLike {
+  data = new Map<string, string>();
+  failOnSet = false;
+  failOnGet = false;
+
+  getItem(key: string): string | null {
+    if (this.failOnGet) throw new Error('storage blocked');
+    return this.data.get(key) ?? null;
+  }
+
+  setItem(key: string, value: string): void {
+    if (this.failOnSet) throw new Error('quota exceeded');
+    this.data.set(key, value);
+  }
+
+  removeItem(key: string): void {
+    this.data.delete(key);
+  }
+}
+
+const BAR_SPEC: BarGeometry = {
+  widthMm: 380,
+  widthMode: 'hood-cc',
+  reachMm: 75,
+  dropMm: 128,
+  riseMm: 0,
+  flareDeg: 0,
+  backsweepDeg: 0,
+};
+
+const STEM_SPEC: StemFitGeometry = { lengthMm: 100, angleDeg: -6, clampStackMm: 40 };
+
+function makeBarPreset(id = 'user-test-bar'): UserPreset {
+  return {
+    id,
+    kind: 'handlebar',
+    name: 'My bar',
+    savedAt: '2026-12-28T10:00:00.000Z',
+    spec: { ...BAR_SPEC },
+  };
+}
+
+function makeStemPreset(id = 'user-test-stem'): UserPreset {
+  return {
+    id,
+    kind: 'stem',
+    name: 'My stem',
+    savedAt: '2026-12-28T10:00:00.000Z',
+    spec: { ...STEM_SPEC },
+  };
+}
+
+describe('user preset validation and ids', () => {
+  it('validates user preset shapes', () => {
+    expect(isValidUserPreset(makeBarPreset())).toBe(true);
+    expect(isValidUserPreset(makeStemPreset())).toBe(true);
+    expect(isValidUserPreset({ ...makeBarPreset(), id: 'bar' })).toBe(false);
+    expect(isValidUserPreset({ ...makeBarPreset(), name: '  padded  ' })).toBe(false);
+    expect(isValidUserPreset({ ...makeBarPreset(), name: '' })).toBe(false);
+    expect(isValidUserPreset({ ...makeBarPreset(), savedAt: 'not-a-date' })).toBe(false);
+    expect(isValidUserPreset({ ...makeBarPreset(), kind: 'cockpit' })).toBe(false);
+    expect(
+      isValidUserPreset({ ...makeBarPreset(), spec: { ...BAR_SPEC, widthMm: 900 } }),
+    ).toBe(false);
+    expect(
+      isValidUserPreset({ ...makeBarPreset(), spec: { ...BAR_SPEC, widthMode: 'bad' } }),
+    ).toBe(false);
+    expect(isValidUserPreset(null)).toBe(false);
+    expect(isValidUserPreset([])).toBe(false);
+  });
+
+  it('generates unique kebab-case user ids', () => {
+    const ids = new Set(Array.from({ length: 20 }, () => createUserPresetId()));
+    expect(ids.size).toBe(20);
+    for (const id of ids) {
+      expect(id).toMatch(/^user-[a-z0-9-]+$/);
+    }
+  });
+});
+
+describe('user preset store', () => {
+  it('reads and writes validated presets to localStorage', () => {
+    const storage = new MemoryStorage();
+    const store = createUserPresetStore({ storage });
+    expect(store.read()).toEqual({ presets: [] });
+
+    const result = store.write([makeBarPreset()]);
+    expect(result.notice).toBeUndefined();
+    expect(result.presets).toHaveLength(1);
+    expect(storage.data.has(USER_PRESETS_KEY)).toBe(true);
+
+    const read = store.read();
+    expect(read.presets).toEqual([makeBarPreset()]);
+    expect(read.notice).toBeUndefined();
+  });
+
+  it('ignores corrupted entries but keeps valid ones', () => {
+    const storage = new MemoryStorage();
+    const valid = makeBarPreset();
+    const invalid = { ...makeBarPreset('user-bad'), spec: { ...BAR_SPEC, widthMm: 9999 } };
+    storage.setItem(USER_PRESETS_KEY, JSON.stringify([valid, invalid, { garbage: true }]));
+    const store = createUserPresetStore({ storage });
+    const read = store.read();
+    expect(read.presets).toEqual([valid]);
+    expect(read.notice).toBeUndefined();
+  });
+
+  it('returns [] and a one-time notice for a corrupt blob', () => {
+    const storage = new MemoryStorage();
+    storage.setItem(USER_PRESETS_KEY, '{not json');
+    const store = createUserPresetStore({ storage });
+    const first = store.read();
+    expect(first.presets).toEqual([]);
+    expect(first.notice).toContain('could not be read');
+    expect(storage.data.has(USER_PRESETS_KEY)).toBe(false);
+
+    const second = store.read();
+    expect(second.presets).toEqual([]);
+    expect(second.notice).toBeUndefined();
+  });
+
+  it('returns [] and a notice when the blob is not an array', () => {
+    const storage = new MemoryStorage();
+    storage.setItem(USER_PRESETS_KEY, JSON.stringify({ not: 'array' }));
+    const store = createUserPresetStore({ storage });
+    const result = store.read();
+    expect(result.presets).toEqual([]);
+    expect(result.notice).toBeDefined();
+  });
+
+  it('falls back to in-memory storage when localStorage is unavailable', () => {
+    const store = createUserPresetStore({ storage: null });
+    expect(store.isFallback()).toBe(true);
+    const firstRead = store.read();
+    expect(firstRead.presets).toEqual([]);
+    expect(firstRead.notice).toContain('unavailable');
+
+    const write = store.write([makeStemPreset()]);
+    expect(write.presets).toHaveLength(1);
+    const secondRead = store.read();
+    expect(secondRead.presets).toEqual([makeStemPreset()]);
+    expect(secondRead.notice).toBeUndefined();
+  });
+
+  it('falls back to memory when setItem throws (quota/unavailable)', () => {
+    const storage = new MemoryStorage();
+    const store = createUserPresetStore({ storage });
+    store.read();
+    storage.failOnSet = true;
+    const write = store.write([makeBarPreset()]);
+    expect(write.notice).toContain('unavailable');
+    expect(store.isFallback()).toBe(true);
+    expect(store.read().presets).toEqual([makeBarPreset()]);
+  });
+
+  it('falls back to memory when getItem throws', () => {
+    const storage = new MemoryStorage();
+    storage.failOnGet = true;
+    const store = createUserPresetStore({ storage });
+    const result = store.read();
+    expect(result.presets).toEqual([]);
+    expect(result.notice).toContain('unavailable');
+    expect(store.isFallback()).toBe(true);
+  });
+
+  it('parseUserPresetList tolerates bad JSON and filters invalid entries', () => {
+    expect(parseUserPresetList(null)).toEqual([]);
+    expect(parseUserPresetList('nope')).toEqual([]);
+    expect(parseUserPresetList('{}')).toEqual([]);
+    expect(parseUserPresetList(JSON.stringify([makeStemPreset(), { bad: 1 }]))).toEqual([
+      makeStemPreset(),
+    ]);
+  });
+
+  it('write clones its input so later mutation does not leak', () => {
+    const storage = new MemoryStorage();
+    const store = createUserPresetStore({ storage });
+    const preset = makeBarPreset();
+    const write = store.write([preset]);
+    const written = write.presets[0];
+    if (written && written.kind === 'handlebar') {
+      written.spec.widthMm = 500;
+    }
+    const read = store.read();
+    expect(read.presets[0]?.kind).toBe('handlebar');
+    if (read.presets[0]?.kind === 'handlebar') {
+      expect(read.presets[0].spec.widthMm).toBe(380);
+    }
+  });
+});
+
+describe('JSON export bundle', () => {
+  const now = new Date('2026-12-28T12:34:56.000Z');
+
+  it('creates a versioned export bundle with a cloned comparison and presets', () => {
+    const state = createDefaultScenario();
+    const presets = [makeBarPreset(), makeStemPreset()];
+    const bundle = createExportBundle(state, presets, now);
+    expect(bundle.schema).toBe(EXPORT_SCHEMA);
+    expect(bundle.version).toBe(1);
+    expect(bundle.exportedAt).toBe('2026-12-28T12:34:56.000Z');
+    expect(bundle.comparison).toEqual(state);
+    expect(bundle.comparison.setups[0]).not.toBe(state.setups[0]);
+    expect(bundle.userPresets).toEqual(presets);
+    expect(bundle.userPresets[0]).not.toBe(presets[0]);
+  });
+
+  it('builds the dated filename', () => {
+    expect(exportFilename(now)).toBe('coach-tommy-cockpit-2026-12-28.json');
+  });
+
+  it('serializes as parseable JSON', () => {
+    const bundle = createExportBundle(createDefaultScenario(), [makeBarPreset()], now);
+    const text = serializeExportBundle(bundle);
+    expect(JSON.parse(text)).toEqual(bundle);
+  });
+});
+
+describe('JSON import validation and merge', () => {
+  const now = new Date('2026-12-28T12:34:56.000Z');
+  const validBundle: ExportBundleV1 = createExportBundle(
+    createDefaultScenario(),
+    [makeBarPreset(), makeStemPreset()],
+    now,
+  );
+
+  it('accepts a valid export bundle and clones its payload', () => {
+    const result = validateImportBundle(JSON.parse(serializeExportBundle(validBundle)));
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.comparison).toEqual(validBundle.comparison);
+    expect(result.comparison.setups[0]).not.toBe(validBundle.comparison.setups[0]);
+    expect(result.userPresets).toEqual(validBundle.userPresets);
+    expect(result.userPresets[0]).not.toBe(validBundle.userPresets[0]);
+  });
+
+  it('parses and validates raw JSON text', () => {
+    const result = parseImportText(serializeExportBundle(validBundle));
+    expect(result.ok).toBe(true);
+  });
+
+  it('returns friendly errors for malformed or invalid imports', () => {
+    const cases: Array<{ label: string; result: ImportValidationResult }> = [
+      { label: 'malformed JSON', result: parseImportText('{oops') },
+      { label: 'non-object', result: validateImportBundle('hello') },
+      { label: 'wrong schema', result: validateImportBundle({ ...validBundle, schema: 'other' }) },
+      { label: 'wrong version', result: validateImportBundle({ ...validBundle, version: 2 }) },
+      { label: 'bad exportedAt', result: validateImportBundle({ ...validBundle, exportedAt: 'x' }) },
+      {
+        label: 'invalid comparison',
+        result: validateImportBundle({
+          ...validBundle,
+          comparison: { ...validBundle.comparison, htaDeg: 200 },
+        }),
+      },
+      {
+        label: 'invalid comparison setups',
+        result: validateImportBundle({
+          ...validBundle,
+          comparison: { ...validBundle.comparison, setups: [validBundle.comparison.setups[0]] },
+        }),
+      },
+      {
+        label: 'invalid userPresets',
+        result: validateImportBundle({ ...validBundle, userPresets: 'nope' }),
+      },
+      {
+        label: 'invalid user preset entry',
+        result: validateImportBundle({
+          ...validBundle,
+          userPresets: [{ ...makeBarPreset(), id: 'bad-id' }],
+        }),
+      },
+    ];
+    for (const { label, result } of cases) {
+      expect(result.ok, label).toBe(false);
+      if (!result.ok) expect(result.error.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('never throws on malformed JSON text', () => {
+    for (const text of ['', 'null', '[', '{"schema":', 'undefined']) {
+      expect(() => parseImportText(text)).not.toThrow();
+      expect(parseImportText(text).ok).toBe(false);
+    }
+  });
+
+  it('merges imported presets by id and keeps local-only presets', () => {
+    const localOnly = makeBarPreset('user-local-only');
+    const existing = [makeBarPreset('user-shared'), localOnly];
+    const updatedShared: UserPreset = {
+      ...makeBarPreset('user-shared'),
+      name: 'Updated name',
+    };
+    const incoming = [updatedShared, makeStemPreset('user-new')];
+    const result = mergeUserPresets(existing, incoming);
+    expect(result.merged.map((preset) => preset.id)).toEqual([
+      'user-shared',
+      'user-local-only',
+      'user-new',
+    ]);
+    expect(result.addedCount).toBe(1);
+    expect(result.updatedCount).toBe(1);
+    expect(result.merged.find((preset) => preset.id === 'user-shared')?.name).toBe(
+      'Updated name',
+    );
+  });
+});

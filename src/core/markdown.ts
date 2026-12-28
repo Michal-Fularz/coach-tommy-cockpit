@@ -1,0 +1,138 @@
+import { computeDelta, computeSetup } from './kinematics';
+import { formatFixed, formatNumber, formatSigned } from './format';
+import { summarizeDelta } from './summary';
+import type { CockpitSetup, ComparisonState, DeltaResult, PointDelta, SetupKinematics } from './types';
+import type { WidthMode } from './types';
+
+const WIDTH_MODE_LABEL: Record<WidthMode, string> = {
+  'hood-cc': 'Hood C-C',
+  oo: 'O-O',
+  'drop-cc': 'Drops C-C',
+};
+
+function formatSignedValue(value: number): string {
+  return formatSigned(value, 1);
+}
+
+function formatDeltaRow(label: string, point: PointDelta): string {
+  return `| ${label} | ${formatSignedValue(point.dx)} | ${formatSignedValue(point.dy)} | ${formatSignedValue(point.dw)} |`;
+}
+
+function describeSetup(setup: CockpitSetup, kinematics: SetupKinematics): string[] {
+  const stem = setup.stem;
+  const bar = setup.bar;
+  const barName = bar.name ?? 'Custom bar';
+  const lines = [
+    `### ${setup.id} — ${setup.label}`,
+    `- Stem: ${formatNumber(stem.lengthMm)} mm · ${formatNumber(stem.angleDeg)}° · ${formatNumber(stem.spacersMm)} mm spacers · ${formatNumber(stem.dustCapMm)} mm dust cap · ${formatNumber(stem.clampStackMm)} mm clamp stack`,
+    `- Handlebar: ${barName} — ${formatNumber(bar.widthMm)} mm ${WIDTH_MODE_LABEL[bar.widthMode]} · ${formatNumber(bar.reachMm)} mm reach · ${formatNumber(bar.dropMm)} mm drop · ${formatNumber(bar.riseMm)} mm rise · ${formatNumber(bar.flareDeg)}° flare · ${formatNumber(bar.backsweepDeg)}° backsweep`,
+    `- Widths: Hood C-C ${formatFixed(kinematics.widths.hoodCcMm)} mm · Drop C-C ${formatFixed(kinematics.widths.dropsCcMm)} mm · Drop O-O ${formatFixed(kinematics.widths.dropsOoMm)} mm`,
+  ];
+  return lines;
+}
+
+function deltaTable(deltas: Array<{ label: string; delta: DeltaResult }>): string[] {
+  if (deltas.length === 1) {
+    const only = deltas[0];
+    if (!only) return [];
+    const rows = [
+      `### ${only.label}`,
+      '| Point | ΔX (mm) | ΔY (mm) | ΔW (mm) |',
+      '| --- | ---: | ---: | ---: |',
+      formatDeltaRow('Clamp', only.delta.clamp),
+      formatDeltaRow('Tops', only.delta.tops),
+      formatDeltaRow('Hoods', only.delta.hoods),
+      formatDeltaRow('Drops', only.delta.drops),
+    ];
+    return rows;
+  }
+  const headers = deltas.flatMap(({ label }) => [
+    `${label} ΔX`,
+    `${label} ΔY`,
+    `${label} ΔW`,
+  ]);
+  const separator = deltas.flatMap(() => ['---:', '---:', '---:']);
+  const rows: string[] = [
+    '| Point | ' + headers.join(' | ') + ' |',
+    '| --- | ' + separator.join(' | ') + ' |',
+  ];
+  const points: Array<[string, keyof DeltaResult]> = [
+    ['Clamp', 'clamp'],
+    ['Tops', 'tops'],
+    ['Hoods', 'hoods'],
+    ['Drops', 'drops'],
+  ];
+  for (const [label, key] of points) {
+    const cells = deltas.flatMap(({ delta }) => {
+      const point = delta[key];
+      return [
+        formatSignedValue(point.dx),
+        formatSignedValue(point.dy),
+        formatSignedValue(point.dw),
+      ];
+    });
+    rows.push(`| ${label} | ${cells.join(' | ')} |`);
+  }
+  return rows;
+}
+
+export function toMarkdown(state: ComparisonState): string {
+  const kinematics = state.setups.map((setup) => computeSetup(setup, state.htaDeg));
+  const lines: string[] = [
+    '# Coach Tommy Cockpit — Handlebar & stem comparison',
+    '',
+    `**Head tube angle:** ${formatNumber(state.htaDeg)}°`,
+    '',
+  ];
+
+  state.setups.forEach((setup, index) => {
+    const setupKinematics = kinematics[index];
+    if (!setupKinematics) return;
+    lines.push(...describeSetup(setup, setupKinematics));
+    lines.push('');
+  });
+
+  const baseline = kinematics[0];
+  const comparisons: Array<{ label: string; delta: DeltaResult; setupIndex: number }> = [];
+  if (baseline) {
+    for (let index = 1; index < state.setups.length; index += 1) {
+      const otherKinematics = kinematics[index];
+      const otherSetup = state.setups[index];
+      if (!otherKinematics || !otherSetup) continue;
+      comparisons.push({
+        label: `${otherSetup.id} vs A`,
+        delta: computeDelta(baseline, otherKinematics),
+        setupIndex: index,
+      });
+    }
+  }
+
+  lines.push('## Summary');
+  lines.push('');
+  for (const comparison of comparisons) {
+    lines.push(`- **${comparison.label}:** ${summarizeDelta(comparison.delta)}`);
+  }
+  lines.push('');
+
+  lines.push('## Deltas');
+  lines.push('');
+  const deltaRows = deltaTable(
+    comparisons.map(({ label, delta }) => ({ label, delta })),
+  );
+  lines.push(...deltaRows);
+  lines.push('');
+
+  lines.push('## Widths');
+  lines.push('');
+  lines.push('| Setup | Hood C-C | Drop C-C | Drop O-O |');
+  lines.push('| --- | ---: | ---: | ---: |');
+  state.setups.forEach((setup, index) => {
+    const setupKinematics = kinematics[index];
+    if (!setupKinematics) return;
+    lines.push(
+      `| ${setup.id} — ${setup.label} | ${formatFixed(setupKinematics.widths.hoodCcMm)} mm | ${formatFixed(setupKinematics.widths.dropsCcMm)} mm | ${formatFixed(setupKinematics.widths.dropsOoMm)} mm |`,
+    );
+  });
+
+  return lines.join('\n');
+}

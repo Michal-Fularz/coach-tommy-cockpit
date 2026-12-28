@@ -1,0 +1,111 @@
+import { RANGES } from './types';
+import type {
+  BarGeometry,
+  CockpitSetup,
+  ComparisonState,
+  HandlebarSpec,
+  NumericRange,
+  StemFitGeometry,
+  StemSpec,
+  UserPreset,
+  WidthMode,
+} from './types';
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value);
+}
+
+function inRange(value: unknown, range: NumericRange): value is number {
+  return isFiniteNumber(value) && value >= range.min && value <= range.max;
+}
+
+export function isValidWidthMode(value: unknown): value is WidthMode {
+  return value === 'hood-cc' || value === 'oo' || value === 'drop-cc';
+}
+
+export function isValidStemSpec(value: unknown): value is StemSpec {
+  if (!isRecord(value)) return false;
+  return (
+    inRange(value.lengthMm, RANGES.stem.lengthMm) &&
+    inRange(value.angleDeg, RANGES.stem.angleDeg) &&
+    inRange(value.spacersMm, RANGES.stem.spacersMm) &&
+    inRange(value.dustCapMm, RANGES.stem.dustCapMm) &&
+    inRange(value.clampStackMm, RANGES.stem.clampStackMm)
+  );
+}
+
+export function isValidStemFitGeometry(value: unknown): value is StemFitGeometry {
+  if (!isRecord(value)) return false;
+  return (
+    inRange(value.lengthMm, RANGES.stem.lengthMm) &&
+    inRange(value.angleDeg, RANGES.stem.angleDeg) &&
+    inRange(value.clampStackMm, RANGES.stem.clampStackMm)
+  );
+}
+
+export function isValidBarGeometry(value: unknown): value is BarGeometry {
+  if (!isRecord(value)) return false;
+  return (
+    inRange(value.widthMm, RANGES.bar.widthMm) &&
+    isValidWidthMode(value.widthMode) &&
+    inRange(value.reachMm, RANGES.bar.reachMm) &&
+    inRange(value.dropMm, RANGES.bar.dropMm) &&
+    inRange(value.riseMm, RANGES.bar.riseMm) &&
+    inRange(value.flareDeg, RANGES.bar.flareDeg) &&
+    inRange(value.backsweepDeg, RANGES.bar.backsweepDeg)
+  );
+}
+
+export function isValidHandlebarSpec(value: unknown): value is HandlebarSpec {
+  if (!isValidBarGeometry(value)) return false;
+  const record = value as Record<string, unknown>;
+  if (record.name !== undefined && typeof record.name !== 'string') return false;
+  return true;
+}
+
+function isValidLabel(value: unknown): value is string {
+  return typeof value === 'string' && value.trim().length > 0 && value.length <= 60;
+}
+
+export function isValidSetup(value: unknown): value is CockpitSetup {
+  if (!isRecord(value)) return false;
+  if (value.id !== 'A' && value.id !== 'B' && value.id !== 'C') return false;
+  if (!isValidLabel(value.label)) return false;
+  if (!isValidStemSpec(value.stem)) return false;
+  if (!isValidHandlebarSpec(value.bar)) return false;
+  if (value.integratedPresetId !== undefined && typeof value.integratedPresetId !== 'string') {
+    return false;
+  }
+  return true;
+}
+
+export function isValidComparisonState(value: unknown): value is ComparisonState {
+  if (!isRecord(value)) return false;
+  if (value.version !== 1) return false;
+  if (!inRange(value.htaDeg, RANGES.htaDeg)) return false;
+  if (!Array.isArray(value.setups)) return false;
+  if (value.setups.length < 2 || value.setups.length > 3) return false;
+  if (!value.setups.every(isValidSetup)) return false;
+  const ids = value.setups.map((setup) => (setup as CockpitSetup).id);
+  if (ids[0] !== 'A' || ids[1] !== 'B') return false;
+  if (ids.length === 3 && ids[2] !== 'C') return false;
+  return true;
+}
+
+const USER_PRESET_ID_RE = /^user-[a-z0-9-]+$/;
+
+export function isValidUserPreset(value: unknown): value is UserPreset {
+  if (!isRecord(value)) return false;
+  if (typeof value.id !== 'string' || !USER_PRESET_ID_RE.test(value.id)) return false;
+  if (typeof value.name !== 'string') return false;
+  const trimmed = value.name.trim();
+  if (trimmed.length === 0 || trimmed.length > 60 || trimmed !== value.name) return false;
+  if (typeof value.savedAt !== 'string' || Number.isNaN(Date.parse(value.savedAt))) return false;
+  if (value.kind === 'handlebar') return isValidBarGeometry(value.spec);
+  if (value.kind === 'stem') return isValidStemFitGeometry(value.spec);
+  return false;
+}

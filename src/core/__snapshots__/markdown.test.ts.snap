@@ -1,0 +1,38 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`toMarkdown > matches the seeded Propain Terrel default scenario snapshot 1`] = `
+"# Coach Tommy Cockpit — Handlebar & stem comparison
+
+**Head tube angle:** 70.5°
+
+### A — Current
+- Stem: 90 mm · −6° · 10 mm spacers · 10 mm dust cap · 40 mm clamp stack
+- Handlebar: Zipp Service Course 70 XPLR 420 — 420 mm Hood C-C · 70 mm reach · 115 mm drop · 0 mm rise · 5° flare · 3° backsweep
+- Widths: Hood C-C 420.0 mm · Drop C-C 440.1 mm · Drop O-O 463.9 mm
+
+### B — New
+- Stem: 100 mm · −17° · 10 mm spacers · 10 mm dust cap · 40 mm clamp stack
+- Handlebar: Zipp Service Course 70 XPLR 420 — 420 mm Hood C-C · 70 mm reach · 115 mm drop · 0 mm rise · 5° flare · 3° backsweep
+- Widths: Hood C-C 420.0 mm · Drop C-C 440.1 mm · Drop O-O 463.9 mm
+
+## Summary
+
+- **B vs A:** Hoods move 12 mm longer and 17 mm lower.
+
+## Deltas
+
+### B vs A
+| Point | ΔX (mm) | ΔY (mm) | ΔW (mm) |
+| --- | ---: | ---: | ---: |
+| Clamp | +12.4 | −16.6 | 0.0 |
+| Tops | +12.4 | −16.6 | 0.0 |
+| Hoods | +12.4 | −16.6 | 0.0 |
+| Drops | +12.4 | −16.6 | 0.0 |
+
+## Widths
+
+| Setup | Hood C-C | Drop C-C | Drop O-O |
+| --- | ---: | ---: | ---: |
+| A — Current | 420.0 mm | 440.1 mm | 463.9 mm |
+| B — New | 420.0 mm | 440.1 mm | 463.9 mm |"
+`;

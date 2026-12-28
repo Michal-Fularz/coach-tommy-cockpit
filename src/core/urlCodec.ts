@@ -1,0 +1,215 @@
+import { RANGES } from './types';
+import type { BarGeometry, CockpitSetup, ComparisonState, SetupId, StemSpec, WidthMode } from './types';
+
+export type DecodeResult =
+  | { ok: true; state: ComparisonState }
+  | { ok: false; reason: string; state: ComparisonState };
+
+const SLOT_KEYS = ['a', 'b', 'c'] as const;
+const SLOT_IDS: SetupId[] = ['A', 'B', 'C'];
+const SLOT_LABELS = ['Current', 'New', 'Option C'];
+const ALLOWED_KEYS = new Set(['v', 'hta', 'a', 'b', 'c']);
+
+const WIDTH_CODE_BY_MODE: Record<WidthMode, string> = {
+  'hood-cc': 'cc',
+  oo: 'oo',
+  'drop-cc': 'dc',
+};
+
+const WIDTH_MODE_BY_CODE: Record<string, WidthMode> = {
+  cc: 'hood-cc',
+  oo: 'oo',
+  dc: 'drop-cc',
+};
+
+const NUMBER_RE = /^-?\d+(?:\.\d+)?$/;
+
+function token(value: number | string): string {
+  if (typeof value === 'string') return value;
+  const normalized = Object.is(value, -0) ? 0 : value;
+  return String(normalized);
+}
+
+function encodeSetup(setup: CockpitSetup): string {
+  return [
+    token(setup.stem.lengthMm),
+    token(setup.stem.angleDeg),
+    token(setup.stem.spacersMm),
+    token(setup.stem.dustCapMm),
+    token(setup.stem.clampStackMm),
+    token(setup.bar.widthMm),
+    WIDTH_CODE_BY_MODE[setup.bar.widthMode],
+    token(setup.bar.reachMm),
+    token(setup.bar.dropMm),
+    token(setup.bar.riseMm),
+    token(setup.bar.flareDeg),
+    token(setup.bar.backsweepDeg),
+  ].join(',');
+}
+
+export function encodeState(state: ComparisonState): string {
+  const parts = [`v=1`, `hta=${token(state.htaDeg)}`];
+  const setups = state.setups.slice(0, 3);
+  setups.forEach((setup, index) => {
+    const key = SLOT_KEYS[index];
+    if (key) parts.push(`${key}=${encodeSetup(setup)}`);
+  });
+  return `#${parts.join('&')}`;
+}
+
+function parseNumber(raw: string): number | null {
+  if (!NUMBER_RE.test(raw)) return null;
+  const value = Number(raw);
+  if (!Number.isFinite(value)) return null;
+  return value;
+}
+
+function inRange(value: number, range: { min: number; max: number }): boolean {
+  return value >= range.min && value <= range.max;
+}
+
+interface ParsedSetup {
+  setup?: CockpitSetup;
+  reason?: string;
+}
+
+function parseSetupToken(raw: string, slotIndex: number): ParsedSetup {
+  const parts = raw.split(',');
+  if (parts.length !== 12) {
+    return { reason: `setup ${SLOT_KEYS[slotIndex]} has ${parts.length} fields instead of 12` };
+  }
+  const parsedFields: Array<number | null> = parts.map((part, index) =>
+    index === 6 ? null : parseNumber(part),
+  );
+  for (let index = 0; index < parsedFields.length; index += 1) {
+    if (index === 6) continue;
+    if (parsedFields[index] === null) {
+      return { reason: `invalid number in setup ${SLOT_KEYS[slotIndex]} field ${index}` };
+    }
+  }
+  const fieldValues = (index: number): number => parsedFields[index] ?? Number.NaN;
+
+  const lengthMm = fieldValues(0);
+  const angleDeg = fieldValues(1);
+  const spacersMm = fieldValues(2);
+  const dustCapMm = fieldValues(3);
+  const clampStackMm = fieldValues(4);
+  const widthMm = fieldValues(5);
+  const widthCode = parts[6] ?? '';
+  const widthMode = WIDTH_MODE_BY_CODE[widthCode];
+  const reachMm = fieldValues(7);
+  const dropMm = fieldValues(8);
+  const riseMm = fieldValues(9);
+  const flareDeg = fieldValues(10);
+  const backsweepDeg = fieldValues(11);
+
+  if (!widthMode) {
+    return { reason: `unknown width code in setup ${SLOT_KEYS[slotIndex]}` };
+  }
+
+  const checks: Array<[string, number, { min: number; max: number }]> = [
+    ['lengthMm', lengthMm, RANGES.stem.lengthMm],
+    ['angleDeg', angleDeg, RANGES.stem.angleDeg],
+    ['spacersMm', spacersMm, RANGES.stem.spacersMm],
+    ['dustCapMm', dustCapMm, RANGES.stem.dustCapMm],
+    ['clampStackMm', clampStackMm, RANGES.stem.clampStackMm],
+    ['widthMm', widthMm, RANGES.bar.widthMm],
+    ['reachMm', reachMm, RANGES.bar.reachMm],
+    ['dropMm', dropMm, RANGES.bar.dropMm],
+    ['riseMm', riseMm, RANGES.bar.riseMm],
+    ['flareDeg', flareDeg, RANGES.bar.flareDeg],
+    ['backsweepDeg', backsweepDeg, RANGES.bar.backsweepDeg],
+  ];
+  for (const [name, value, range] of checks) {
+    if (!inRange(value, range)) {
+      return { reason: `setup ${SLOT_KEYS[slotIndex]} ${name} out of range` };
+    }
+  }
+
+  const stem: StemSpec = { lengthMm, angleDeg, spacersMm, dustCapMm, clampStackMm };
+  const bar: BarGeometry = {
+    widthMm,
+    widthMode,
+    reachMm,
+    dropMm,
+    riseMm,
+    flareDeg,
+    backsweepDeg,
+  };
+  const id = SLOT_IDS[slotIndex];
+  const label = SLOT_LABELS[slotIndex];
+  if (!id || label === undefined) return { reason: 'invalid setup slot' };
+  return {
+    setup: {
+      id,
+      label,
+      stem,
+      bar: { ...bar },
+    },
+  };
+}
+
+function fail(reason: string, fallback: ComparisonState): DecodeResult {
+  return { ok: false, reason, state: fallback };
+}
+
+export function decodeHash(hash: string, fallback: ComparisonState): DecodeResult {
+  try {
+    let raw = typeof hash === 'string' ? hash.trim() : '';
+    if (raw.startsWith('#')) raw = raw.slice(1);
+    if (raw.startsWith('?')) raw = raw.slice(1);
+    if (raw.length === 0) return fail('empty hash', fallback);
+
+    const map = new Map<string, string>();
+    for (const entry of raw.split('&')) {
+      const eq = entry.indexOf('=');
+      if (eq <= 0) return fail('malformed parameter', fallback);
+      const key = entry.slice(0, eq);
+      if (!ALLOWED_KEYS.has(key)) return fail(`unknown parameter: ${key}`, fallback);
+      if (map.has(key)) return fail(`duplicate parameter: ${key}`, fallback);
+      let value: string;
+      try {
+        value = decodeURIComponent(entry.slice(eq + 1));
+      } catch {
+        return fail(`malformed value for ${key}`, fallback);
+      }
+      map.set(key, value);
+    }
+
+    const version = map.get('v');
+    if (version === undefined) return fail('missing version', fallback);
+    if (version !== '1') return fail(`unsupported version: ${version}`, fallback);
+
+    const htaRaw = map.get('hta');
+    if (htaRaw === undefined) return fail('missing hta', fallback);
+    const htaDeg = parseNumber(htaRaw);
+    if (htaDeg === null) return fail('invalid hta', fallback);
+    if (!inRange(htaDeg, RANGES.htaDeg)) return fail('hta out of range', fallback);
+
+    const setupA = map.get('a');
+    const setupB = map.get('b');
+    if (setupA === undefined || setupB === undefined) return fail('missing setup a or b', fallback);
+
+    const setups: CockpitSetup[] = [];
+    const keys = ['a', 'b', 'c'];
+    for (let index = 0; index < keys.length; index += 1) {
+      const key = keys[index];
+      if (!key) continue;
+      const rawSetup = map.get(key);
+      if (rawSetup === undefined) continue;
+      const parsed = parseSetupToken(rawSetup, index);
+      if (parsed.reason || !parsed.setup) {
+        return fail(parsed.reason ?? `invalid setup ${key}`, fallback);
+      }
+      setups.push(parsed.setup);
+    }
+    if (setups.length < 2) return fail('missing setup a or b', fallback);
+
+    return {
+      ok: true,
+      state: { version: 1, htaDeg, setups },
+    };
+  } catch (error) {
+    return fail(error instanceof Error ? error.message : 'invalid hash', fallback);
+  }
+}

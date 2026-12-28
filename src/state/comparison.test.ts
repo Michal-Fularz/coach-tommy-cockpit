@@ -1,0 +1,404 @@
+import { describe, expect, it } from 'vitest';
+import { computeDelta, computeSetup } from '../core/kinematics';
+import type {
+  BarGeometry,
+  CockpitSetup,
+  ComparisonState,
+  StemFitGeometry,
+} from '../core/types';
+import { createDefaultScenario } from '../data/defaultScenario';
+import {
+  comparisonReducer,
+  deriveComparison,
+  getSetupById,
+} from './comparison';
+import type { ComparisonAction } from './comparison';
+
+function apply(state: ComparisonState, action: ComparisonAction): ComparisonState {
+  return comparisonReducer(state, action);
+}
+
+function requireSetup(state: ComparisonState, id: 'A' | 'B' | 'C'): CockpitSetup {
+  const setup = getSetupById(state, id);
+  if (!setup) throw new Error(`Missing setup ${id}`);
+  return setup;
+}
+
+function withIntegrated(state: ComparisonState): ComparisonState {
+  return apply(state, {
+    type: 'APPLY_COCKPIT_PRESET',
+    setupId: 'B',
+    presetId: 'test-integrated',
+    name: 'Test Integrated Cockpit',
+    stem: { lengthMm: 110, angleDeg: -8, clampStackMm: 42 },
+    bar: {
+      widthMm: 420,
+      widthMode: 'hood-cc',
+      reachMm: 100,
+      dropMm: 127,
+      riseMm: 0,
+      flareDeg: 0,
+      backsweepDeg: 0,
+    },
+  });
+}
+
+describe('comparisonReducer field updates and boundaries', () => {
+  it('clamps HTA to 65–76 and ignores non-finite values', () => {
+    const state = createDefaultScenario();
+    expect(apply(state, { type: 'SET_HTA', value: 80 }).htaDeg).toBe(76);
+    expect(apply(state, { type: 'SET_HTA', value: 60 }).htaDeg).toBe(65);
+    expect(apply(state, { type: 'SET_HTA', value: 71.5 }).htaDeg).toBe(71.5);
+    expect(apply(state, { type: 'SET_HTA', value: Number.NaN })).toBe(state);
+    expect(apply(state, { type: 'SET_HTA', value: Number.POSITIVE_INFINITY })).toBe(state);
+  });
+
+  it('clamps stem and bar fields to their documented ranges', () => {
+    const state = createDefaultScenario();
+    const clampedLength = apply(state, {
+      type: 'SET_STEM_FIELD',
+      setupId: 'A',
+      field: 'lengthMm',
+      value: 999,
+    });
+    expect(requireSetup(clampedLength, 'A').stem.lengthMm).toBe(150);
+    const clampedAngle = apply(state, {
+      type: 'SET_STEM_FIELD',
+      setupId: 'A',
+      field: 'angleDeg',
+      value: -99,
+    });
+    expect(requireSetup(clampedAngle, 'A').stem.angleDeg).toBe(-25);
+    const clampedWidth = apply(state, {
+      type: 'SET_BAR_FIELD',
+      setupId: 'B',
+      field: 'widthMm',
+      value: 100,
+    });
+    expect(requireSetup(clampedWidth, 'B').bar.widthMm).toBe(320);
+    const clampedFlare = apply(state, {
+      type: 'SET_BAR_FIELD',
+      setupId: 'B',
+      field: 'flareDeg',
+      value: 99,
+    });
+    expect(requireSetup(clampedFlare, 'B').bar.flareDeg).toBe(30);
+    const invalid = apply(state, {
+      type: 'SET_BAR_FIELD',
+      setupId: 'B',
+      field: 'reachMm',
+      value: Number.NaN,
+    });
+    expect(invalid).toBe(state);
+  });
+
+  it('never mutates the previous state', () => {
+    const state = createDefaultScenario();
+    const next = apply(state, {
+      type: 'SET_STEM_FIELD',
+      setupId: 'A',
+      field: 'lengthMm',
+      value: 120,
+    });
+    expect(requireSetup(state, 'A').stem.lengthMm).toBe(90);
+    expect(requireSetup(next, 'A').stem.lengthMm).toBe(120);
+    expect(next).not.toBe(state);
+    expect(next.setups).not.toBe(state.setups);
+  });
+
+  it('SET_WIDTH_MODE changes convention only and clears bar name', () => {
+    const state = createDefaultScenario();
+    const next = apply(state, { type: 'SET_WIDTH_MODE', setupId: 'B', mode: 'oo' });
+    const setupB = requireSetup(next, 'B');
+    expect(setupB.bar.widthMode).toBe('oo');
+    expect(setupB.bar.widthMm).toBe(420);
+    expect(setupB.bar.name).toBeUndefined();
+    expect(requireSetup(next, 'A').bar.name).toBe('Zipp Service Course 70 XPLR 420');
+  });
+
+  it('SET_BAR_FIELD clears bar name for custom edits', () => {
+    const state = createDefaultScenario();
+    const next = apply(state, {
+      type: 'SET_BAR_FIELD',
+      setupId: 'A',
+      field: 'reachMm',
+      value: 80,
+    });
+    const setupA = requireSetup(next, 'A');
+    expect(setupA.bar.reachMm).toBe(80);
+    expect(setupA.bar.name).toBeUndefined();
+  });
+});
+
+describe('preset application and integrated cockpit detach rules', () => {
+  const handlebarSpec: BarGeometry = {
+    widthMm: 380,
+    widthMode: 'oo',
+    reachMm: 75,
+    dropMm: 128,
+    riseMm: 0,
+    flareDeg: 0,
+    backsweepDeg: 0,
+  };
+  const stemSpec: StemFitGeometry = { lengthMm: 110, angleDeg: -17, clampStackMm: 44 };
+
+  it('applies handlebar presets, clearing integrated state and preserving stem', () => {
+    const state = createDefaultScenario();
+    const next = apply(state, {
+      type: 'APPLY_HANDLEBAR_PRESET',
+      setupId: 'A',
+      spec: handlebarSpec,
+      name: 'PRO PLT Compact 38',
+    });
+    const setupA = requireSetup(next, 'A');
+    expect(setupA.bar).toEqual({ ...handlebarSpec, name: 'PRO PLT Compact 38' });
+    expect(setupA.stem).toEqual(requireSetup(state, 'A').stem);
+    expect(setupA.integratedPresetId).toBeUndefined();
+  });
+
+  it('applies stem presets leaving spacers and dust cap untouched', () => {
+    const state = createDefaultScenario();
+    const next = apply(state, { type: 'APPLY_STEM_PRESET', setupId: 'B', spec: stemSpec });
+    const setupB = requireSetup(next, 'B');
+    expect(setupB.stem).toEqual({
+      ...requireSetup(state, 'B').stem,
+      ...stemSpec,
+    });
+    expect(setupB.stem.spacersMm).toBe(10);
+    expect(setupB.stem.dustCapMm).toBe(10);
+    expect(setupB.bar).toEqual(requireSetup(state, 'B').bar);
+  });
+
+  it('applies cockpit presets as fixed presets and leaves bike params untouched', () => {
+    const state = createDefaultScenario();
+    const next = withIntegrated(state);
+    const setupB = requireSetup(next, 'B');
+    expect(setupB.integratedPresetId).toBe('test-integrated');
+    expect(setupB.bar.name).toBe('Test Integrated Cockpit');
+    expect(setupB.bar.widthMode).toBe('hood-cc');
+    expect(setupB.stem.lengthMm).toBe(110);
+    expect(setupB.stem.angleDeg).toBe(-8);
+    expect(setupB.stem.clampStackMm).toBe(42);
+    expect(setupB.stem.spacersMm).toBe(10);
+    expect(setupB.stem.dustCapMm).toBe(10);
+    expect(next.htaDeg).toBe(state.htaDeg);
+  });
+
+  it('keeps integrated preset on HTA, spacer and dust cap edits', () => {
+    const state = withIntegrated(createDefaultScenario());
+    const hta = apply(state, { type: 'SET_HTA', value: 72 });
+    expect(requireSetup(hta, 'B').integratedPresetId).toBe('test-integrated');
+
+    const spacers = apply(state, {
+      type: 'SET_STEM_FIELD',
+      setupId: 'B',
+      field: 'spacersMm',
+      value: 25,
+    });
+    expect(requireSetup(spacers, 'B').integratedPresetId).toBe('test-integrated');
+
+    const dust = apply(state, {
+      type: 'SET_STEM_FIELD',
+      setupId: 'B',
+      field: 'dustCapMm',
+      value: 0,
+    });
+    expect(requireSetup(dust, 'B').integratedPresetId).toBe('test-integrated');
+  });
+
+  it('detaches integrated preset on stem fit, bar and width mode edits', () => {
+    const state = withIntegrated(createDefaultScenario());
+
+    for (const field of ['lengthMm', 'angleDeg', 'clampStackMm'] as const) {
+      const next = apply(state, {
+        type: 'SET_STEM_FIELD',
+        setupId: 'B',
+        field,
+        value: field === 'lengthMm' ? 100 : field === 'angleDeg' ? -17 : 40,
+      });
+      const setupB = requireSetup(next, 'B');
+      expect(setupB.integratedPresetId).toBeUndefined();
+      expect(setupB.bar.name).toBeUndefined();
+    }
+
+    const barEdit = apply(state, {
+      type: 'SET_BAR_FIELD',
+      setupId: 'B',
+      field: 'reachMm',
+      value: 95,
+    });
+    expect(requireSetup(barEdit, 'B').integratedPresetId).toBeUndefined();
+
+    const modeEdit = apply(state, { type: 'SET_WIDTH_MODE', setupId: 'B', mode: 'oo' });
+    expect(requireSetup(modeEdit, 'B').integratedPresetId).toBeUndefined();
+
+    const handlebarPreset = apply(state, {
+      type: 'APPLY_HANDLEBAR_PRESET',
+      setupId: 'B',
+      spec: handlebarSpec,
+      name: 'Bar',
+    });
+    expect(requireSetup(handlebarPreset, 'B').integratedPresetId).toBeUndefined();
+
+    const stemPreset = apply(state, {
+      type: 'APPLY_STEM_PRESET',
+      setupId: 'B',
+      spec: stemSpec,
+    });
+    expect(requireSetup(stemPreset, 'B').integratedPresetId).toBeUndefined();
+  });
+});
+
+describe('copy, swap and third setup lifecycle', () => {
+  it('COPY_A_TO_B deep-copies A into B and leaves C untouched', () => {
+    let state = createDefaultScenario();
+    state = apply(state, {
+      type: 'SET_STEM_FIELD',
+      setupId: 'A',
+      field: 'spacersMm',
+      value: 30,
+    });
+    state = withIntegrated(state);
+    state = apply(state, { type: 'ADD_THIRD_SETUP' });
+    const beforeC = requireSetup(state, 'C');
+
+    const copied = apply(state, { type: 'COPY_A_TO_B' });
+    const setupA = requireSetup(copied, 'A');
+    const setupB = requireSetup(copied, 'B');
+    expect(setupB.id).toBe('B');
+    expect(setupB.label).toBe('New');
+    expect(setupB.stem).toEqual(setupA.stem);
+    expect(setupB.bar).toEqual(setupA.bar);
+    expect(setupB.integratedPresetId).toBe(setupA.integratedPresetId);
+    expect(setupB.stem).not.toBe(setupA.stem);
+    expect(setupB.bar).not.toBe(setupA.bar);
+    expect(requireSetup(copied, 'C')).toEqual(beforeC);
+    setupB.stem.lengthMm = 140;
+    expect(requireSetup(copied, 'A').stem.lengthMm).toBe(90);
+  });
+
+  it('SWAP_A_B swaps geometry while keeping slots and flipping delta signs', () => {
+    const state = withIntegrated(createDefaultScenario());
+    const beforeA = computeSetup(requireSetup(state, 'A'), state.htaDeg);
+    const beforeB = computeSetup(requireSetup(state, 'B'), state.htaDeg);
+    const beforeDelta = computeDelta(beforeA, beforeB);
+
+    const swapped = apply(state, { type: 'SWAP_A_B' });
+    const setupA = requireSetup(swapped, 'A');
+    const setupB = requireSetup(swapped, 'B');
+    expect(setupA.id).toBe('A');
+    expect(setupA.label).toBe('Current');
+    expect(setupB.id).toBe('B');
+    expect(setupB.label).toBe('New');
+    expect(setupA.stem).toEqual(requireSetup(state, 'B').stem);
+    expect(setupA.bar).toEqual(requireSetup(state, 'B').bar);
+    expect(setupA.integratedPresetId).toBe('test-integrated');
+    expect(setupB.stem).toEqual(requireSetup(state, 'A').stem);
+    expect(setupB.bar).toEqual(requireSetup(state, 'A').bar);
+    expect(setupB.integratedPresetId).toBeUndefined();
+
+    const afterA = computeSetup(setupA, swapped.htaDeg);
+    const afterB = computeSetup(setupB, swapped.htaDeg);
+    const afterDelta = computeDelta(afterA, afterB);
+    for (const key of ['clamp', 'tops', 'hoods', 'drops'] as const) {
+      expect(afterDelta[key].dx).toBeCloseTo(-beforeDelta[key].dx, 6);
+      expect(afterDelta[key].dy).toBeCloseTo(-beforeDelta[key].dy, 6);
+      expect(afterDelta[key].dw).toBeCloseTo(-beforeDelta[key].dw, 6);
+    }
+  });
+
+  it('ADD_THIRD_SETUP clones B into C and REMOVE_THIRD_SETUP pops C', () => {
+    const state = withIntegrated(createDefaultScenario());
+    const added = apply(state, { type: 'ADD_THIRD_SETUP' });
+    expect(added.setups).toHaveLength(3);
+    const setupB = requireSetup(added, 'B');
+    const setupC = requireSetup(added, 'C');
+    expect(setupC.id).toBe('C');
+    expect(setupC.label).toBe('Option C');
+    expect(setupC.stem).toEqual(setupB.stem);
+    expect(setupC.bar).toEqual(setupB.bar);
+    expect(setupC.integratedPresetId).toBe('test-integrated');
+    expect(setupC.stem).not.toBe(setupB.stem);
+    expect(setupC.bar).not.toBe(setupB.bar);
+
+    expect(apply(added, { type: 'ADD_THIRD_SETUP' })).toBe(added);
+
+    const removed = apply(added, { type: 'REMOVE_THIRD_SETUP' });
+    expect(removed.setups.map((setup) => setup.id)).toEqual(['A', 'B']);
+
+    expect(apply(removed, { type: 'REMOVE_THIRD_SETUP' })).toBe(removed);
+  });
+
+  it('RESET_DEFAULT returns a fresh default scenario', () => {
+    const modified = apply(createDefaultScenario(), {
+      type: 'SET_HTA',
+      value: 73,
+    });
+    const reset = apply(modified, { type: 'RESET_DEFAULT' });
+    expect(reset.htaDeg).toBe(70.5);
+    expect(reset).toEqual(createDefaultScenario());
+    expect(reset).not.toBe(modified);
+  });
+
+  it('LOAD_STATE clones valid states and ignores invalid ones', () => {
+    const source = createDefaultScenario();
+    const loaded = apply(source, { type: 'LOAD_STATE', state: source });
+    expect(loaded).toEqual(createDefaultScenario());
+    expect(loaded).not.toBe(source);
+    expect(loaded.setups[0]).not.toBe(source.setups[0]);
+
+    const state = createDefaultScenario();
+    const invalidVersion = { ...createDefaultScenario(), version: 2 } as unknown as ComparisonState;
+    expect(apply(state, { type: 'LOAD_STATE', state: invalidVersion })).toBe(state);
+
+    const tooFew = { ...createDefaultScenario(), setups: [state.setups[0] as CockpitSetup] };
+    expect(apply(state, { type: 'LOAD_STATE', state: tooFew })).toBe(state);
+
+    const outOfRange: ComparisonState = createDefaultScenario();
+    const first = outOfRange.setups[0];
+    if (first) first.stem.lengthMm = 10;
+    expect(apply(state, { type: 'LOAD_STATE', state: outOfRange })).toBe(state);
+
+    const badHta = { ...createDefaultScenario(), htaDeg: Number.NaN };
+    expect(apply(state, { type: 'LOAD_STATE', state: badHta })).toBe(state);
+  });
+});
+
+describe('deriveComparison selector', () => {
+  it('derives TC6 kinematics, delta and summary for the default scenario', () => {
+    const result = deriveComparison(createDefaultScenario());
+    expect(result.kinematics).toHaveLength(2);
+    expect(result.comparisons).toHaveLength(1);
+    const comparison = result.comparisons[0];
+    if (!comparison) throw new Error('missing comparison');
+    expect(comparison.setupId).toBe('B');
+    expect(comparison.setupIndex).toBe(1);
+    expect(comparison.label).toBe('B vs A');
+    expect(comparison.summary).toBe('Hoods move 12 mm longer and 17 mm lower.');
+    expect(comparison.delta.hoods.dx).toBeCloseTo(12.3915, 3);
+    expect(comparison.delta.hoods.dy).toBeCloseTo(-16.6481, 3);
+  });
+
+  it('computes both B vs A and C vs A against baseline A', () => {
+    let state = createDefaultScenario();
+    state = apply(state, {
+      type: 'SET_STEM_FIELD',
+      setupId: 'B',
+      field: 'spacersMm',
+      value: 30,
+    });
+    state = apply(state, { type: 'ADD_THIRD_SETUP' });
+    state = apply(state, { type: 'SET_STEM_FIELD', setupId: 'C', field: 'lengthMm', value: 70 });
+    const result = deriveComparison(state);
+    expect(result.comparisons.map((item) => item.label)).toEqual(['B vs A', 'C vs A']);
+    expect(result.comparisons[1]?.setupId).toBe('C');
+    const cComparison = result.comparisons[1];
+    const aKinematics = result.kinematics[0];
+    const cKinematics = result.kinematics[2];
+    if (!cComparison || !aKinematics || !cKinematics) throw new Error('missing data');
+    expect(cComparison.delta.clamp.dx).toBeCloseTo(
+      cKinematics.clamp.x - aKinematics.clamp.x,
+      6,
+    );
+  });
+});
