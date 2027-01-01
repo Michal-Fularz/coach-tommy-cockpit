@@ -2,9 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   Check,
   Focus,
-  Grid3X3,
   Maximize2,
-  Ruler,
   SlidersHorizontal,
   Tags,
   ZoomIn,
@@ -36,12 +34,8 @@ const VIEW_OPTIONS: Array<{ key: ViewKey; label: string }> = [
 const DISPLAY_OPTIONS: Array<{
   key: keyof ViewDisplayOptions;
   label: string;
-  Icon: typeof Grid3X3;
-}> = [
-  { key: 'grid', label: 'Grid', Icon: Grid3X3 },
-  { key: 'dimensions', label: 'Dimensions', Icon: Ruler },
-  { key: 'labels', label: 'Labels', Icon: Tags },
-];
+  Icon: typeof Tags;
+}> = [{ key: 'labels', label: 'Labels', Icon: Tags }];
 
 const iconButtonBase =
   'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border px-2.5 text-xs font-semibold transition-colors';

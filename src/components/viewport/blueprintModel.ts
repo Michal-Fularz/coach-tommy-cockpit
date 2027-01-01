@@ -1,22 +1,14 @@
-import {
-  deltaCalloutLines,
-  layoutAnnotations,
-  projectSetup,
-  pxToMm,
-  shouldShowDropsCallout,
-} from './svgHelpers';
+import { computeScaleBar, layoutLabels, projectSetup, pxToMm } from './svgHelpers';
 import type {
   Bounds,
   BoxRect,
-  CalloutInput,
-  DeltaArrow,
   LabelInput,
   PointName,
-  PositionedCallout,
   PositionedLabel,
   ProjectedPoint,
   ProjectedSetupGeometry,
   RenderMarker,
+  ViewBox,
   ViewDisplayOptions,
   ViewKey,
   ViewSetupData,
@@ -32,8 +24,6 @@ export interface ViewModel {
   entries: ViewModelEntry[];
   markers: RenderMarker[];
   labels: LabelInput[];
-  callouts: CalloutInput[];
-  arrows: DeltaArrow[];
 }
 
 const POINT_NAMES: PointName[] = ['Clamp', 'Tops', 'Hoods', 'Drops'];
@@ -134,51 +124,12 @@ export function buildViewModel(
     };
   });
 
-  const callouts: CalloutInput[] = [];
-  for (const entry of entries) {
-    const { data, geometry } = entry;
-    if (!data.delta || !data.comparisonLabel) continue;
-    callouts.push({
-      id: `callout-${data.setup.id}-hoods`,
-      lines: deltaCalloutLines(data.comparisonLabel, data.delta.hoods),
-      anchor: geometry.hoods,
-    });
-    if (shouldShowDropsCallout(data.delta)) {
-      callouts.push({
-        id: `callout-${data.setup.id}-drops`,
-        lines: deltaCalloutLines(data.comparisonLabel, data.delta.drops),
-        anchor: geometry.drops,
-      });
-    }
-  }
-
-  const arrows: DeltaArrow[] = [];
-  const baseline = entries[0];
-  if (baseline) {
-    for (const entry of entries.slice(1)) {
-      const { data, geometry } = entry;
-      if (!data.delta || !data.comparisonLabel) continue;
-      arrows.push({
-        id: `arrow-${data.setup.id}-hoods`,
-        from: baseline.geometry.hoods,
-        to: geometry.hoods,
-      });
-      if (shouldShowDropsCallout(data.delta)) {
-        arrows.push({
-          id: `arrow-${data.setup.id}-drops`,
-          from: baseline.geometry.drops,
-          to: geometry.drops,
-        });
-      }
-    }
-  }
-
-  return { entries, markers, labels, callouts, arrows };
+  return { entries, markers, labels };
 }
 
 export function buildAnnotationObstacles(
   model: ViewModel,
-  bounds: Bounds,
+  viewBox: ViewBox,
   pxPerMm: number,
 ): BoxRect[] {
   const obstacles: BoxRect[] = [];
@@ -195,34 +146,28 @@ export function buildAnnotationObstacles(
   const hintWidth = pxToMm(112, pxPerMm);
   const hintHeight = pxToMm(18, pxPerMm);
   obstacles.push({
-    x: bounds.minX + pad,
-    y: bounds.maxY - pad - hintHeight,
+    x: viewBox.minX + pad,
+    y: viewBox.minY + viewBox.height - pad - hintHeight,
     width: hintWidth,
     height: hintHeight,
   });
-  const scaleWidth = pxToMm(116, pxPerMm);
+  const scale = computeScaleBar(viewBox, pxPerMm);
   const scaleHeight = pxToMm(24, pxPerMm);
   obstacles.push({
-    x: bounds.maxX - pad - scaleWidth,
-    y: bounds.maxY - pad - scaleHeight,
-    width: scaleWidth,
-    height: scaleHeight,
+    x: scale.x1 - pad,
+    y: scale.y - scaleHeight,
+    width: scale.x2 - scale.x1 + pad * 2,
+    height: scaleHeight + pad,
   });
   return obstacles;
 }
 
-export function layoutViewModelAnnotations(
+export function layoutViewModelLabels(
   model: ViewModel,
   bounds: Bounds,
   display: ViewDisplayOptions,
   pxPerMm: number,
   avoid: BoxRect[] = [],
-): { labels: PositionedLabel[]; callouts: PositionedCallout[] } {
-  return layoutAnnotations(
-    display.labels ? model.labels : [],
-    display.dimensions ? model.callouts : [],
-    bounds,
-    pxPerMm,
-    avoid,
-  );
+): PositionedLabel[] {
+  return display.labels ? layoutLabels(model.labels, bounds, pxPerMm, avoid) : [];
 }

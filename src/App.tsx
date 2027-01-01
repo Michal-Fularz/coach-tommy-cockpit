@@ -11,11 +11,11 @@ import { PresetPicker } from './components/controls/PresetPicker';
 import { CustomPresetDialog } from './components/controls/CustomPresetDialog';
 import { SelectedSetupsBar } from './components/controls/SelectedSetupsBar';
 import { HandlebarSelector, StemSelector } from './components/controls/PartPickers';
+import { CollapsibleSection } from './components/controls/AdvancedPanel';
 import { EntryScreen } from './components/onboarding/EntryScreen';
 import { SetupWizard } from './components/onboarding/SetupWizard';
 import { KpiStrip } from './components/readout/KpiStrip';
 import { SetupCards } from './components/readout/SetupCards';
-import { DeltaSummaryBar } from './components/readout/DeltaSummaryBar';
 import { DeltaTable } from './components/readout/DeltaTable';
 import { toMarkdown } from './core/markdown';
 import type { CatalogPreset, ComparisonState, SetupId, UserPreset } from './core/types';
@@ -416,9 +416,13 @@ export default function App() {
         selectedIndex={safeComparisonIndex}
         onSelect={setSelectedComparisonIndex}
       />
-      <DeltaSummaryBar comparison={selectedComparison} />
-      <SetupCards setups={state.setups} kinematics={kinematics} />
       <DeltaTable setups={state.setups} kinematics={kinematics} comparisons={comparisons} />
+      <CollapsibleSection
+        title="Exact coordinates from head tube"
+        subtitle="Raw X / Y / W millimetre positions from headset top (0, 0, 0)"
+      >
+        <SetupCards setups={state.setups} kinematics={kinematics} />
+      </CollapsibleSection>
     </div>
   );
 
@@ -627,8 +631,13 @@ export default function App() {
               })}
             </div>
           )}
-          <SetupCards setups={state.setups} kinematics={kinematics} />
           <DeltaTable setups={state.setups} kinematics={kinematics} comparisons={comparisons} />
+          <CollapsibleSection
+            title="Exact coordinates from head tube"
+            subtitle="Raw X / Y / W millimetre positions from headset top (0, 0, 0)"
+          >
+            <SetupCards setups={state.setups} kinematics={kinematics} />
+          </CollapsibleSection>
         </div>
       </Modal>
 

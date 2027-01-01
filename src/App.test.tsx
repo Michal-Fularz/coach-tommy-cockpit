@@ -86,13 +86,31 @@ describe('App guided entry, 4-step wizard, and quiet compare flow', () => {
     expect(el.querySelector('button[aria-label*="Head tube angle"]')).toBeNull();
   });
 
-  it('opens the ready-made Terrel example in full-width quiet mode and toggles Advanced mode', () => {
+  it('opens the ready-made Terrel example in full-width quiet mode with simplified toolbar and collapsed raw coordinates', () => {
     const el = mountApp();
     act(() => {
       findButton(el, /Open ready-made example/).click();
     });
     expect(el.querySelector('[aria-label="Blueprint stage"]')).not.toBeNull();
-    expect(el.textContent).toContain('Hoods move 12 mm longer and 17 mm lower.');
+    // KPI strip shows exact TC6 deltas without duplicate summary bar sentence
+    expect(el.textContent).toContain('+12.4 mm');
+    expect(el.textContent).toContain('−16.6 mm');
+    expect(el.textContent).not.toContain('Hoods move 12 mm longer and 17 mm lower.');
+    // Toolbar drops Grid and Dimensions toggles while keeping Labels
+    const toolbar = el.querySelector('[role="toolbar"]');
+    expect(toolbar?.textContent).not.toContain('Grid');
+    expect(toolbar?.textContent).not.toContain('Dimensions');
+    expect(toolbar?.textContent).toContain('Labels');
+    // Raw head-tube coordinates start collapsed and expand on click
+    expect(el.textContent).toContain('Exact coordinates from head tube');
+    expect(el.textContent).not.toContain('X (mm)');
+    act(() => {
+      findButton(el, /Exact coordinates from head tube/).click();
+    });
+    expect(el.textContent).toContain('X (mm)');
+    expect(el.textContent).toContain('144.2');
+    expect(el.textContent).toContain('156.6');
+
     expect(el.querySelector('aside')).toBeNull();
     expect(el.querySelector('[role="tabpanel"]')).toBeNull();
 
@@ -170,7 +188,7 @@ describe('App guided entry, 4-step wizard, and quiet compare flow', () => {
     expect(el.textContent).toContain('110 mm · −17° · 10 mm spacers');
     expect(el.textContent).toContain('PRO PLT Compact 38');
     expect(el.textContent).toContain('72°');
-    expect(el.textContent).not.toContain('Hoods move 12 mm longer and 17 mm lower.');
+    expect(el.textContent).not.toContain('+12.4 mm');
   });
 
   it('keeps Setup B unchanged bar synced when Setup A bar is edited after touching Setup B', () => {
@@ -195,7 +213,8 @@ describe('App guided entry, 4-step wizard, and quiet compare flow', () => {
     act(() => findButton(el, '4. Head tube angle').click());
     expect(el.textContent).toContain('B · New: 110 mm / −17° (10 mm spacers) · PRO PLT Compact 38');
     act(() => findButton(el, 'See comparison').click());
-    expect(el.textContent).toContain('Hoods move 22 mm longer and 16 mm lower.');
+    expect(el.textContent).toContain('+22.4 mm');
+    expect(el.textContent).toContain('−16.2 mm');
     expect(el.textContent).toContain('Hood width0.0 mmunchanged');
   });
 
@@ -223,7 +242,8 @@ describe('App guided entry, 4-step wizard, and quiet compare flow', () => {
     act(() => findButton(el, 'Next').click()); // -> Step 4
     expect(el.textContent).toContain('B · New: 80 mm / −6° (10 mm spacers) · PRO PLT Compact 38');
     act(() => findButton(el, 'See comparison').click());
-    expect(el.textContent).toContain('40 mm narrower');
+    expect(el.textContent).toContain('−40.0 mm');
+    expect(el.textContent).toContain('narrower');
   });
 
   it('returns to the active comparison when cancelling a wizard launched from Compare', () => {
@@ -234,7 +254,8 @@ describe('App guided entry, 4-step wizard, and quiet compare flow', () => {
     const dialog = document.body.querySelector<HTMLElement>('[role="dialog"]');
     act(() => findButton(dialog!, '110').click());
     act(() => findButton(dialog!, 'Done').click());
-    expect(el.textContent).toContain('Hoods move 22 mm longer and 16 mm lower.');
+    expect(el.textContent).toContain('+22.4 mm');
+    expect(el.textContent).toContain('−16.2 mm');
 
     // Launch wizard from Compare, then cancel back to comparison
     act(() => findButton(el, 'Guided wizard').click());
@@ -243,7 +264,8 @@ describe('App guided entry, 4-step wizard, and quiet compare flow', () => {
 
     // Active comparison is preserved without resetting
     expect(el.querySelector('[aria-label="Blueprint stage"]')).not.toBeNull();
-    expect(el.textContent).toContain('Hoods move 22 mm longer and 16 mm lower.');
+    expect(el.textContent).toContain('+22.4 mm');
+    expect(el.textContent).toContain('−16.2 mm');
   });
 
   it('allows changing an individual part via modal in quiet mode without opening all sliders', () => {
@@ -262,7 +284,8 @@ describe('App guided entry, 4-step wizard, and quiet compare flow', () => {
     act(() => {
       findButton(dialog!, 'Done').click();
     });
-    expect(el.textContent).toContain('Hoods move 22 mm longer and 16 mm lower.');
+    expect(el.textContent).toContain('+22.4 mm');
+    expect(el.textContent).toContain('−16.2 mm');
     expect(el.querySelector('aside')).toBeNull();
   });
 
@@ -274,7 +297,8 @@ describe('App guided entry, 4-step wizard, and quiet compare flow', () => {
     );
     const el = mountApp();
     expect(el.querySelector('[aria-label="Blueprint stage"]')).not.toBeNull();
-    expect(el.textContent).toContain('Hoods move 22 mm longer and 16 mm lower.');
+    expect(el.textContent).toContain('+22.4 mm');
+    expect(el.textContent).toContain('−16.2 mm');
     expect(el.textContent).not.toContain('Start guided wizard');
     expect(el.querySelector('aside')).toBeNull();
   });
@@ -283,7 +307,8 @@ describe('App guided entry, 4-step wizard, and quiet compare flow', () => {
     window.history.replaceState(null, '', '/#v=1&hta=999&a=bad');
     const el = mountApp();
     expect(el.querySelector('[aria-label="Blueprint stage"]')).not.toBeNull();
-    expect(el.textContent).toContain('Hoods move 12 mm longer and 17 mm lower.');
+    expect(el.textContent).toContain('+12.4 mm');
+    expect(el.textContent).toContain('−16.6 mm');
     expect(el.querySelector('[role="status"]')?.textContent).toContain(
       "That shared link couldn't be read",
     );

@@ -2,9 +2,9 @@ import { useEffect, useState, type ReactNode } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import {
   buildPolylinePath,
-  CALLOUT_FONT_PX,
   CALLOUT_LINE_HEIGHT,
   CALLOUT_PADDING_PX,
+  computeScaleBar,
   dashArray,
   deltaReadoutLines,
   fullCoordinatesText,
@@ -13,15 +13,12 @@ import {
   markerPath,
   placeTooltipBox,
   pxToMm,
-  scaleBarLength,
   textBoxSize,
   VIEW_AXIS_HINTS,
   viewRelevantText,
 } from './svgHelpers';
 import type {
   DashStyle,
-  DeltaArrow,
-  PositionedCallout,
   PositionedLabel,
   ProjectedPoint,
   RenderMarker,
@@ -168,41 +165,36 @@ export function AxisHint({
 }
 
 export function ScaleBar({ viewBox, pxPerMm }: { viewBox: ViewBox; pxPerMm: number }) {
-  const mm = scaleBarLength(pxPerMm);
-  const pad = pxToMm(10, pxPerMm);
-  const right = normalizeZero(viewBox.minX + viewBox.width - pad);
-  const baseline = normalizeZero(viewBox.minY + viewBox.height - pad);
-  const tick = pxToMm(5, pxPerMm);
+  const { lengthMm, x1, x2, y, stepMm } = computeScaleBar(viewBox, pxPerMm);
+  const endTick = pxToMm(6, pxPerMm);
+  const midTick = pxToMm(3.5, pxPerMm);
   const sw = pxToMm(1.4, pxPerMm);
+  const subTicks: number[] = [];
+  if (stepMm > 0 && lengthMm > stepMm) {
+    for (let x = x1 + stepMm; x < x2 - 1e-6; x += stepMm) {
+      subTicks.push(Math.round(x / stepMm) * stepMm);
+    }
+  }
   return (
     <g aria-hidden="true">
-      <line
-        x1={right - mm}
-        y1={baseline}
-        x2={right}
-        y2={baseline}
-        stroke="var(--muted)"
-        strokeWidth={sw}
-      />
-      <line
-        x1={right - mm}
-        y1={baseline - tick}
-        x2={right - mm}
-        y2={baseline}
-        stroke="var(--muted)"
-        strokeWidth={sw}
-      />
-      <line
-        x1={right}
-        y1={baseline - tick}
-        x2={right}
-        y2={baseline}
-        stroke="var(--muted)"
-        strokeWidth={sw}
-      />
+      <line x1={x1} y1={y} x2={x2} y2={y} stroke="var(--muted)" strokeWidth={sw} />
+      <line x1={x1} y1={y - endTick} x2={x1} y2={y} stroke="var(--muted)" strokeWidth={sw} />
+      <line x1={x2} y1={y - endTick} x2={x2} y2={y} stroke="var(--muted)" strokeWidth={sw} />
+      {subTicks.map((tickX) => (
+        <line
+          key={tickX}
+          x1={tickX}
+          y1={y - midTick}
+          x2={tickX}
+          y2={y}
+          stroke="var(--muted)"
+          strokeWidth={pxToMm(1, pxPerMm)}
+          opacity={0.75}
+        />
+      ))}
       <text
-        x={right}
-        y={baseline - tick - pxToMm(3, pxPerMm)}
+        x={x2}
+        y={y - endTick - pxToMm(3, pxPerMm)}
         textAnchor="end"
         fontSize={pxToMm(10, pxPerMm)}
         fontWeight={600}
@@ -213,7 +205,7 @@ export function ScaleBar({ viewBox, pxPerMm }: { viewBox: ViewBox; pxPerMm: numb
         strokeLinejoin="round"
         style={{ fontVariantNumeric: 'tabular-nums' }}
       >
-        {`${mm} mm`}
+        {`${lengthMm} mm`}
       </text>
     </g>
   );
@@ -390,19 +382,14 @@ export function MarkersLayer({
   );
 }
 
-export function AnnotationsLayer({
+export function LabelsLayer({
   labels,
-  callouts,
   pxPerMm,
 }: {
   labels: PositionedLabel[];
-  callouts: PositionedCallout[];
   pxPerMm: number;
 }) {
   const labelFont = pxToMm(LABEL_FONT_PX, pxPerMm);
-  const calloutFont = pxToMm(CALLOUT_FONT_PX, pxPerMm);
-  const calloutPad = pxToMm(CALLOUT_PADDING_PX, pxPerMm);
-  const lineHeight = pxToMm(CALLOUT_FONT_PX * CALLOUT_LINE_HEIGHT, pxPerMm);
   return (
     <g pointerEvents="none">
       {labels.map((label) => (
@@ -422,91 +409,6 @@ export function AnnotationsLayer({
         >
           {label.text}
         </text>
-      ))}
-      {callouts.map((callout) => (
-        <g key={callout.id}>
-          <rect
-            x={callout.x}
-            y={callout.y}
-            width={callout.width}
-            height={callout.height}
-            rx={pxToMm(7, pxPerMm)}
-            fill="#ffffff"
-            fillOpacity={0.96}
-            stroke="var(--border-strong)"
-            strokeWidth={pxToMm(1, pxPerMm)}
-          />
-          {callout.lines.map((line, index) => (
-            <text
-              key={index}
-              x={callout.x + calloutPad}
-              y={
-                callout.y +
-                calloutPad +
-                pxToMm(CALLOUT_FONT_PX * 0.85, pxPerMm) +
-                index * lineHeight
-              }
-              fontSize={calloutFont}
-              fontWeight={index === 0 ? 700 : 400}
-              fill={index === 0 ? 'var(--ink)' : 'var(--muted)'}
-              style={{ fontVariantNumeric: 'tabular-nums' }}
-            >
-              {line}
-            </text>
-          ))}
-        </g>
-      ))}
-    </g>
-  );
-}
-
-export function DeltaArrowsLayer({
-  view,
-  arrows,
-  pxPerMm,
-}: {
-  view: ViewKey;
-  arrows: DeltaArrow[];
-  pxPerMm: number;
-}) {
-  const markerId = `arrowhead-${view}`;
-  const minDistance = pxToMm(2, pxPerMm);
-  const minDistanceSq = minDistance * minDistance;
-  const visibleArrows = arrows.filter((arrow) => {
-    const dx = arrow.to.x - arrow.from.x;
-    const dy = arrow.to.y - arrow.from.y;
-    return dx * dx + dy * dy > minDistanceSq;
-  });
-  if (visibleArrows.length === 0) return null;
-  return (
-    <g pointerEvents="none">
-      <defs>
-        <marker
-          id={markerId}
-          viewBox="0 0 10 10"
-          refX="9"
-          refY="5"
-          markerWidth="5"
-          markerHeight="5"
-          orient="auto-start-reverse"
-          markerUnits="strokeWidth"
-        >
-          <path d="M 0 0 L 10 5 L 0 10 Z" fill="var(--muted)" />
-        </marker>
-      </defs>
-      {visibleArrows.map((arrow) => (
-        <line
-          key={arrow.id}
-          x1={arrow.from.x}
-          y1={arrow.from.y}
-          x2={arrow.to.x}
-          y2={arrow.to.y}
-          stroke="var(--muted)"
-          strokeWidth={pxToMm(1.25, pxPerMm)}
-          strokeDasharray={`${pxToMm(4, pxPerMm)} ${pxToMm(3, pxPerMm)}`}
-          opacity={0.8}
-          markerEnd={`url(#${markerId})`}
-        />
       ))}
     </g>
   );

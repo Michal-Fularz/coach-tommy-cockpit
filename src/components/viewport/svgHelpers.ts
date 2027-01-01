@@ -1,6 +1,6 @@
 import { computeSteererSegments } from '../../core/kinematics';
 import { formatFixed, formatSigned } from '../../core/format';
-import { directionLabel, roundedDeltaVector } from '../../core/summary';
+import { directionLabel } from '../../core/summary';
 import type { CockpitSetup, DeltaResult, Point3D, PointDelta, SetupKinematics } from '../../core/types';
 import type { SetupVisual } from '../../data/defaultScenario';
 
@@ -85,8 +85,6 @@ export type MarkerShape = 'circle' | 'diamond' | 'triangle';
 export type DashStyle = 'solid' | 'long-dash' | 'dotted';
 
 export interface ViewDisplayOptions {
-  grid: boolean;
-  dimensions: boolean;
   labels: boolean;
 }
 
@@ -122,21 +120,9 @@ export interface RenderMarker {
   delta?: PointDelta;
 }
 
-export interface DeltaArrow {
-  id: string;
-  from: ProjectedPoint;
-  to: ProjectedPoint;
-}
-
 export interface LabelInput {
   id: string;
   text: string;
-  anchor: ProjectedPoint;
-}
-
-export interface CalloutInput {
-  id: string;
-  lines: string[];
   anchor: ProjectedPoint;
 }
 
@@ -144,12 +130,15 @@ export interface PositionedLabel extends BoxPlacement {
   text: string;
 }
 
-export interface PositionedCallout extends BoxPlacement {
-  lines: string[];
+export interface ScaleBarGeometry {
+  lengthMm: number;
+  x1: number;
+  x2: number;
+  y: number;
+  stepMm: number;
 }
 
 export const LABEL_FONT_PX = 10.5;
-export const CALLOUT_FONT_PX = 10;
 export const CALLOUT_LINE_HEIGHT = 1.45;
 export const CALLOUT_PADDING_PX = 7;
 export const LABEL_PADDING_PX = 4;
@@ -445,13 +434,48 @@ export function gridIntervals(spanMm: number): { minorMm: number; majorMm: numbe
   return { minorMm: 100, majorMm: 100 };
 }
 
-export function scaleBarLength(pxPerMm: number): number {
-  const choices = [10, 20, 50, 100];
-  let chosen = 10;
-  for (const mm of choices) {
-    if (mm * pxPerMm <= 110) chosen = mm;
+export function computeScaleBar(viewBox: ViewBox, pxPerMm: number): ScaleBarGeometry {
+  const span = Math.max(viewBox.width, viewBox.height);
+  const { minorMm, majorMm } = gridIntervals(span);
+  const pad = pxToMm(10, pxPerMm);
+  const minX = viewBox.minX + pad;
+  const maxX = viewBox.minX + viewBox.width - pad;
+  const maxY = viewBox.minY + viewBox.height - pad;
+  const availableWidth = Math.max(0, maxX - minX);
+
+  const maxBarWidth = availableWidth * 0.45;
+  let lengthMm = majorMm;
+  if (lengthMm > maxBarWidth) {
+    const candidates = [100, 50, 20, 10].filter(
+      (mm) => mm % minorMm === 0 && mm <= maxBarWidth,
+    );
+    lengthMm = candidates[0] ?? minorMm;
   }
-  return chosen;
+
+  const minSafeX = Math.max(minX, viewBox.minX + pxToMm(122, pxPerMm));
+  let x2 = Math.floor(maxX / majorMm) * majorMm;
+  if (x2 - lengthMm < minSafeX - 1e-6 || x2 > maxX + 1e-6) {
+    x2 = Math.floor(maxX / minorMm) * minorMm;
+  }
+  if (Object.is(x2, -0)) x2 = 0;
+  let x1 = x2 - lengthMm;
+  if (Object.is(x1, -0)) x1 = 0;
+
+  if (x1 < viewBox.minX || x2 > viewBox.minX + viewBox.width) {
+    x2 = Object.is(maxX, -0) ? 0 : maxX;
+    const rawX1 = Math.max(viewBox.minX + pad, maxX - lengthMm);
+    x1 = Object.is(rawX1, -0) ? 0 : rawX1;
+  }
+
+  const snappedY = Math.floor(maxY / minorMm) * minorMm;
+  const maxVerticalInset = pxToMm(32, pxPerMm);
+  const yRaw =
+    snappedY >= viewBox.minY + pad && maxY - snappedY <= maxVerticalInset
+      ? snappedY
+      : maxY;
+  const y = Object.is(yRaw, -0) ? 0 : yRaw;
+
+  return { lengthMm, x1, x2, y, stepMm: minorMm };
 }
 
 export function textBoxSize(
@@ -620,21 +644,6 @@ export function deltaReadoutLines(delta: PointDelta, comparisonLabel: string): s
   ];
 }
 
-export function shouldShowDropsCallout(delta: DeltaResult): boolean {
-  const hoods = roundedDeltaVector(delta.hoods);
-  const drops = roundedDeltaVector(delta.drops);
-  const dropsMeaningful = drops.x !== 0 || drops.y !== 0 || drops.w !== 0;
-  if (!dropsMeaningful) return false;
-  return hoods.x !== drops.x || hoods.y !== drops.y || hoods.w !== drops.w;
-}
-
-export function deltaCalloutLines(label: string, delta: PointDelta): string[] {
-  return [
-    label,
-    `ΔX ${formatSigned(delta.dx)} · ΔY ${formatSigned(delta.dy)} · ΔW ${formatSigned(delta.dw)} mm`,
-  ];
-}
-
 export function pxToMm(px: number, pxPerMm: number): number {
   return px / (pxPerMm > 0 ? pxPerMm : 1);
 }
@@ -646,16 +655,14 @@ export function buildPolylinePath(points: ProjectedPoint[]): string {
     .join(' ');
 }
 
-export function layoutAnnotations(
+export function layoutLabels(
   labels: LabelInput[],
-  callouts: CalloutInput[],
   bounds: Bounds,
   pxPerMm: number,
   avoid: BoxRect[] = [],
-): { labels: PositionedLabel[]; callouts: PositionedCallout[] } {
+): PositionedLabel[] {
   const requests: BoxRequest[] = [];
   const labelMeta = new Map<string, string>();
-  const calloutMeta = new Map<string, string[]>();
 
   for (const label of labels) {
     const size = textBoxSize(
@@ -674,51 +681,15 @@ export function layoutAnnotations(
     });
   }
 
-  for (const callout of callouts) {
-    const size = textBoxSize(
-      callout.lines,
-      CALLOUT_FONT_PX,
-      pxPerMm,
-      CALLOUT_PADDING_PX,
-      CALLOUT_LINE_HEIGHT,
-    );
-    calloutMeta.set(callout.id, callout.lines);
-    const gap = pxToMm(12, pxPerMm);
-    const farGap = pxToMm(30, pxPerMm);
-    const halfW = size.widthMm / 2;
-    const halfH = size.heightMm / 2;
-    requests.push({
-      id: callout.id,
-      anchor: callout.anchor,
-      widthMm: size.widthMm,
-      heightMm: size.heightMm,
-      candidates: [
-        ...boxCandidates(size.widthMm, size.heightMm, gap),
-        { dx: 0, dy: halfH + farGap },
-        { dx: 0, dy: -halfH - farGap },
-        { dx: halfW + farGap, dy: halfH + farGap },
-        { dx: -halfW - farGap, dy: halfH + farGap },
-        { dx: halfW + farGap, dy: -halfH - farGap },
-        { dx: -halfW - farGap, dy: -halfH - farGap },
-      ],
-    });
-  }
-
   const placements = placeBoxes(requests, bounds, pxToMm(4, pxPerMm), avoid);
   const positionedLabels: PositionedLabel[] = [];
-  const positionedCallouts: PositionedCallout[] = [];
 
   for (const placement of placements) {
     const labelText = labelMeta.get(placement.id);
     if (labelText !== undefined) {
       positionedLabels.push({ ...placement, text: labelText });
-      continue;
-    }
-    const lines = calloutMeta.get(placement.id);
-    if (lines) {
-      positionedCallouts.push({ ...placement, lines });
     }
   }
 
-  return { labels: positionedLabels, callouts: positionedCallouts };
+  return positionedLabels;
 }

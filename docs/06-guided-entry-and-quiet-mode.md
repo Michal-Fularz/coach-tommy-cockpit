@@ -38,4 +38,10 @@ v1.0 shipped with all ~70 controls (`SetupEditor` steppers, sliders, chips, dupl
 - [x] Toggling **Advanced mode** reveals the full `SetupEditor` controls (`1002 px` stage + `390 px` sidebar); toggling off restores the full-width quiet view.
 - [x] Clicking **Open ready-made example** renders exact TC6 values (`+12.4 / −16.6`, `"Hoods move 12 mm longer and 17 mm lower."`).
 - [x] Mobile (`390×844`) has zero horizontal overflow across Entry, Wizard, Quiet Compare, and Advanced mode.
-- [x] `npm run typecheck`, `npm run check:purity`, `npm test` (179/179 across 12 files), and `npm run build` pass with zero warnings.
+- [x] `npm run typecheck`, `npm run check:purity`, `npm test` (177/177 across 12 files), and `npm run build` pass with zero warnings.
+
+## 4. Blueprint & Readout Simplification (v1.0.2 follow-up)
+
+- **Grid always on + grid-aligned scale bar:** removed the `Grid` toggle button; `computeScaleBar` snaps the scale bar (`50 mm` or `100 mm`) onto exact grid lines matching the active major/minor grid interval, with intermediate grid ticks so 1 scale bar always spans an exact integer number of grid squares.
+- **Dimensions callouts removed:** removed the `Dimensions` toolbar toggle and floating `ΔX / ΔY / ΔW` callout boxes/arrows from the SVG views so the drawings stay clean (toolbar retains `Labels`, zoom `−/+`, `Fit all`, `Cockpit`).
+- **Readout deduplication:** removed the redundant desktop `DeltaSummaryBar` directly below `KpiStrip`, kept `DeltaTable` (with `Derived widths per setup`) as the single visible table card, and collapsed raw head-tube `(X, Y, W)` coordinates (`SetupCards`) into a closed **"Exact coordinates from head tube"** accordion.
