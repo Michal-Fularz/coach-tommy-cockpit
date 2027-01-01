@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { ExternalLink, Search, Trash2 } from 'lucide-react';
-import { formatNumber } from '../../core/format';
+import { formatNumber, formatSweepChip } from '../../core/format';
 import type {
   BarGeometry,
   CatalogPreset,
@@ -19,7 +19,7 @@ function barChips(bar: BarGeometry): string[] {
     `Flare ${formatNumber(bar.flareDeg)}°`,
   ];
   if (bar.riseMm !== 0) chips.push(`Rise ${formatNumber(bar.riseMm)} mm`);
-  if (bar.backsweepDeg !== 0) chips.push(`Sweep ${formatNumber(bar.backsweepDeg)}°`);
+  if (bar.backsweepDeg !== 0) chips.push(formatSweepChip(bar.backsweepDeg));
   return chips;
 }
 
@@ -162,6 +162,7 @@ export function PresetPicker({
         preset.meta.modelYearOrSku,
         preset.meta.sourceNote,
         'handlebar',
+        preset.spec.backsweepDeg !== 0 ? formatSweepChip(preset.spec.backsweepDeg) : undefined,
       ),
   );
   const stems = CATALOG_PRESETS.filter(
@@ -177,10 +178,18 @@ export function PresetPicker({
         preset.meta.modelYearOrSku,
         preset.meta.sourceNote,
         'integrated cockpit',
+        preset.bar.backsweepDeg !== 0 ? formatSweepChip(preset.bar.backsweepDeg) : undefined,
       ),
   );
   const myPresets = userPresets.filter((preset) =>
-    matches(preset.name, preset.kind, 'my presets'),
+    matches(
+      preset.name,
+      preset.kind,
+      'my presets',
+      preset.kind === 'handlebar' && preset.spec.backsweepDeg !== 0
+        ? formatSweepChip(preset.spec.backsweepDeg)
+        : undefined,
+    ),
   );
 
   const totalResults = bars.length + stems.length + cockpits.length + myPresets.length;

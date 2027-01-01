@@ -7,7 +7,7 @@ A browser-first tool for comparing bicycle **handlebar + stem** setups — witho
 **Live site:** <https://michal-fularz.github.io/coach-tommy-cockpit/>  
 **Brand hub:** [Coach Tommy Random](https://github.com/Michal-Fularz/coach-tommy)
 
-> **Status (2027-01-01):** v1.0 shipped and verified live on GitHub Pages — seeded Propain Terrel CF M stem swap & Orbea Terra (2020) demo, TC1–TC7 tests, three-view blueprint stage, optional BB-aligned 2nd bike comparison (`Setup C`), 22 source-linked cockpit presets + 3 verified bike frame presets, custom presets, JSON v1/v2 import/export, Markdown copy, `#v=1`/`#v=2` share URLs, About dialog, and automated CI/Pages deployment ([PR #1](https://github.com/Michal-Fularz/coach-tommy-cockpit/pull/1), [CI run](https://github.com/Michal-Fularz/coach-tommy-cockpit/actions/runs/53138022630), [deploy run](https://github.com/Michal-Fularz/coach-tommy-cockpit/actions/runs/53138022696)).
+> **Status (2027-01-01):** v1.0 shipped and verified live on GitHub Pages — seeded Propain Terrel CF M stem swap & Orbea Terra (2020) demo, signed handlebar top sweep (`10°` forward to `15°` back), TC1–TC8 tests, three-view blueprint stage, optional BB-aligned 2nd bike comparison (`Setup C`), 22 source-linked cockpit presets + 3 verified bike frame presets, custom presets, JSON v1/v2 import/export, Markdown copy, `#v=1`/`#v=2` share URLs, About dialog, and automated CI/Pages deployment ([PR #1](https://github.com/Michal-Fularz/coach-tommy-cockpit/pull/1), [CI run](https://github.com/Michal-Fularz/coach-tommy-cockpit/actions/runs/53138022630), [deploy run](https://github.com/Michal-Fularz/coach-tommy-cockpit/actions/runs/53138022696)).
 
 ## What's in Coach Tommy Cockpit
 
@@ -32,7 +32,7 @@ npm ci
 npm run dev          # http://localhost:5173/coach-tommy-cockpit/
 npm run typecheck
 npm run check:purity # core stays React/DOM-free; trig lives only in src/core/kinematics.ts
-npm test             # Vitest: TC1–TC6, edge cases, reducer, storage, helpers
+npm test             # Vitest: TC1–TC8, edge cases, reducer, storage, helpers
 npm run build
 npm run preview      # http://localhost:4173/coach-tommy-cockpit/
 ```

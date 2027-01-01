@@ -12,6 +12,7 @@ import type {
 import { WIDTH_MODE_LABELS } from '../../data/defaultScenario';
 import { AdvancedPanel, CollapsibleSection } from './AdvancedPanel';
 import { NumericStepper } from './NumericStepper';
+import { TopSweepControl } from './TopSweepControl';
 import { WidthModeControl } from './WidthModeControl';
 
 const STEM_COMBOS: Array<{ lengthMm: number; angleDeg: number }> = [
@@ -228,7 +229,7 @@ export function SetupEditor({
           step={RANGES.bar.flareDeg.step}
           onChange={(value) => onSetBarField('flareDeg', value)}
         />
-        <CollapsibleSection title="More bar geometry" subtitle="Rise and backsweep">
+        <CollapsibleSection title="More bar geometry" subtitle="Rise and top sweep">
           <NumericStepper
             label="Rise"
             unit="mm"
@@ -239,13 +240,8 @@ export function SetupEditor({
             onChange={(value) => onSetBarField('riseMm', value)}
             helpText="Vertical offset above the clamp (+15 mm on riser bars)."
           />
-          <NumericStepper
-            label="Backsweep"
-            unit="°"
+          <TopSweepControl
             value={bar.backsweepDeg}
-            min={RANGES.bar.backsweepDeg.min}
-            max={RANGES.bar.backsweepDeg.max}
-            step={RANGES.bar.backsweepDeg.step}
             onChange={(value) => onSetBarField('backsweepDeg', value)}
           />
         </CollapsibleSection>
