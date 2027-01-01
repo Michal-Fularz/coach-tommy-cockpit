@@ -11,7 +11,9 @@ All shared brand canon lives in the central hub repo [`coach-tommy`](https://git
 - **Brand workflow skill:** `.agents/skills/coach-tommy-brand/SKILL.md` in `coach-tommy` — how to generate matching artwork and copy.
 - **Prompt archive:** [`prompts/cockpit-hero-and-icon.md`](https://github.com/Michal-Fularz/coach-tommy/blob/main/prompts/cockpit-hero-and-icon.md) in `coach-tommy` (originals in `gallery/originals/`).
 
-## Scope (v1.0 implemented)
+## Scope (v1.0 shipped & verified live)
+
+Live at <https://michal-fularz.github.io/coach-tommy-cockpit/> (deployed from `main` via GitHub Actions Pages workflow).
 
 - Compare **up to 3 cockpit setups** (A/B by default + optional C) on one shared head-tube angle.
 - Pick from 18 source-linked catalog presets or enter custom **stem + handlebar** dimensions; save custom presets locally.

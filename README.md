@@ -7,7 +7,7 @@ A browser-first tool for comparing bicycle **handlebar + stem** setups — witho
 **Live site:** <https://michal-fularz.github.io/coach-tommy-cockpit/>  
 **Brand hub:** [Coach Tommy Random](https://github.com/Michal-Fularz/coach-tommy)
 
-> **Status (2026-12-28):** v1.0 implemented and verified locally — seeded Propain Terrel CF M stem swap, TC1–TC6 tests, three-view blueprint stage, controls, 18 source-linked presets, custom presets, JSON import/export, Markdown copy, share URL, About dialog and CI/Pages workflows. Pushing `main` deploys `dist/` to GitHub Pages; the live deploy check is the final step after commit/push.
+> **Status (2027-01-01):** v1.0 shipped and verified live on GitHub Pages — seeded Propain Terrel CF M stem swap, TC1–TC6 tests, three-view blueprint stage, controls, 18 source-linked presets, custom presets, JSON import/export, Markdown copy, share URL, About dialog, and automated CI/Pages deployment ([PR #1](https://github.com/Michal-Fularz/coach-tommy-cockpit/pull/1), [CI run](https://github.com/Michal-Fularz/coach-tommy-cockpit/actions/runs/53138022630), [deploy run](https://github.com/Michal-Fularz/coach-tommy-cockpit/actions/runs/53138022696)).
 
 ## What's in v1.0
 

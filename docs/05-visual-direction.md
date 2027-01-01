@@ -1,6 +1,6 @@
 # 05 — Visual Direction: Light Technical Blueprint
 
-> **Status:** adopted 2026-12-28 from the Gemini visual-reference conversation. Applies to the v1.0 build; full-bike visuals are explicitly deferred to v2.0. **Implemented and visually verified locally on 2026-12-28 (v1.0); live Pages check pending push.**
+> **Status:** adopted 2026-12-28 from the Gemini visual-reference conversation. Applies to the v1.0 build; full-bike visuals are explicitly deferred to v2.0. **Implemented, deployed, and visually verified live on 2027-01-01 (v1.0)** ([PR #1](https://github.com/Michal-Fularz/coach-tommy-cockpit/pull/1), [deploy run 53138022696](https://github.com/Michal-Fularz/coach-tommy-cockpit/actions/runs/53138022696)).
 > **Prerequisites:** [`01-product-vision.md`](01-product-vision.md), [`03-implementation-plan.md`](03-implementation-plan.md), [`04-kinematics-and-verification-spec.md`](04-kinematics-and-verification-spec.md), and the shared Coach Tommy tokens in `../coach-tommy/STYLE.md` (sibling brand-hub repo at `~/p/coach-tommy/`).
 
 ## 1. Reference & decision
@@ -255,7 +255,7 @@ Three tiles, each with an uppercase eyebrow, large signed value (0.1 mm, tabular
 - [x] No dark/Google-blue theme leakage; all colour values come from §3 tokens; no external fonts or network requests after load.
 - [x] Seed scenario renders Propain Terrel M (70.5°, 10 mm spacers, 10 mm cap, 40 mm clamp; A 90/−6 vs B 100/−17, both Zipp XPLR 420) with the exact TC6 values.
 
-**Verification note (2026-12-28):** checked with `agent-browser` at 360×800, 390×844, 768×1024, 1024×768 and 1440×900. At 390×844 the dock is `height 371 px` and stays `top: 8 px` while scrolling; `scrollWidth == clientWidth` at 360/390/768/1024. Display popover toggles Labels (SVG labels 1→0) and Grid; Fit/Cockpit change only the SVG viewBox; drag pan updates viewBox while summary numbers stay `+12.4 / −16.6`; synthetic touch pinch changed viewBox width 479.2→399.3 (1.2× clamp per step) and double-click reset to Fit restored 479.2; marker tap shows `A · Current / Baseline — no delta` and dismisses with Escape; Modal Tab cycling stays inside the dialog; focus-visible computes a 2px solid teal ring; `prefers-reduced-motion: reduce` collapses transition duration to `1e-05s`; preview loads same-origin requests only with no `hero.jpg` until About opens and no console errors/warnings.
+**Verification note (2026-12-28; live verified 2027-01-01):** checked with `agent-browser` at 360×800, 390×844, 768×1024, 1024×768 and 1440×900. At 390×844 the dock is `height 371 px` and stays `top: 8 px` while scrolling; `scrollWidth == clientWidth` at 360/390/768/1024. Display popover toggles Labels (SVG labels 1→0) and Grid; Fit/Cockpit change only the SVG viewBox; drag pan updates viewBox while summary numbers stay `+12.4 / −16.6`; synthetic touch pinch changed viewBox width 479.2→399.3 (1.2× clamp per step) and double-click reset to Fit restored 479.2; marker tap shows `A · Current / Baseline — no delta` and dismisses with Escape; Modal Tab cycling stays inside the dialog; focus-visible computes a 2px solid teal ring; `prefers-reduced-motion: reduce` collapses transition duration to `1e-05s`; preview loads same-origin requests only with no `hero.jpg` until About opens and no console errors/warnings. Live GitHub Pages deployment ([run 53138022696](https://github.com/Michal-Fularz/coach-tommy-cockpit/actions/runs/53138022696)) re-verified on 2027-01-01 at `https://michal-fularz.github.io/coach-tommy-cockpit/` (390×844 and 1440×900: zero overflow, zero console errors, zero external requests, lazy `hero.jpg` 1200×675 only on About open, exact TC6 values and summary).
 
 ## Appendix A — Reference visual inventory (as reviewed 2026-12-28)
 
@@ -279,4 +279,5 @@ Source conversation also notes cross-bike context: Terrel M wheelbase 1063 mm vs
 ## Changelog
 
 - 2026-12-28 — created from Gemini share visual review; adopted light technical blueprint with Coach Tommy tokens; scoped full-bike visuals to v2.0; recorded reference fleet data and deferred items.
-- 2026-12-28 — v1.0 implementation completed and visually verified (Phase 1–4 local gates; §11 checklist ticked; Accent Cyclone noted as omitted from the catalog; live Pages verification pending push).
+- 2026-12-28 — v1.0 implementation completed and visually verified locally (Phase 1–4 local gates; §11 checklist ticked; Accent Cyclone noted as omitted from the catalog).
+- 2027-01-01 — v1.0 deployed to GitHub Pages ([PR #1](https://github.com/Michal-Fularz/coach-tommy-cockpit/pull/1), [deploy run 53138022696](https://github.com/Michal-Fularz/coach-tommy-cockpit/actions/runs/53138022696)) and visually verified live at `https://michal-fularz.github.io/coach-tommy-cockpit/` (390×844 and 1440×900).
