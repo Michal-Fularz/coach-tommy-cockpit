@@ -11,6 +11,7 @@ A browser-first tool for comparing bicycle **handlebar + stem** setups — witho
 
 ## What's in v1.0
 
+- **Guided entry & quiet full-width view** — fresh visits start cleanly with a 4-step guided wizard (standard `50–110 mm` × `±6°/±17°` stems + spacer chips, searchable bars, Setup B swap mode, and Gravel `70.5°` HTA default) or a ready-made example; the result view uses full desktop width with compact selected-part cards and an on-demand **Advanced mode** toggle for full sliders. Shared `#v=1` URLs open directly to the comparison.
 - **A/B by default + optional third setup** — one shared head-tube angle, anchored at the head-tube top; seeded with the Propain Terrel CF M 90/−6° vs 100/−17° stem swap and the Zipp Service Course 70 XPLR 420 bar.
 - **18 verified, source-linked presets** — 12 handlebars (hood C-C, O-O and drop-end conventions), 4 stems and 2 integrated cockpits, each with source URL, year/SKU, verification date and notes for unmodelled or unpublished fields. Custom bar/stem presets save to `localStorage`.
 - **Light technical-blueprint stage** — warm paper + white drafting sheet, mm grid, axes, scale bars, shape/dash-coded setup overlays, collision-nudged labels and delta callouts, marker readouts, display toggles (`Grid` / `Dimensions` / `Labels`), `Fit all`, `Zoom to cockpit`, drag/pinch pan.

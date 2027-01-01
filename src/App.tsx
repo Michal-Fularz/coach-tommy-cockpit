@@ -9,12 +9,16 @@ import { SetupTabs } from './components/controls/SetupTabs';
 import { SetupEditor } from './components/controls/SetupEditor';
 import { PresetPicker } from './components/controls/PresetPicker';
 import { CustomPresetDialog } from './components/controls/CustomPresetDialog';
+import { SelectedSetupsBar } from './components/controls/SelectedSetupsBar';
+import { HandlebarSelector, StemSelector } from './components/controls/PartPickers';
+import { EntryScreen } from './components/onboarding/EntryScreen';
+import { SetupWizard } from './components/onboarding/SetupWizard';
 import { KpiStrip } from './components/readout/KpiStrip';
 import { SetupCards } from './components/readout/SetupCards';
 import { DeltaSummaryBar } from './components/readout/DeltaSummaryBar';
 import { DeltaTable } from './components/readout/DeltaTable';
 import { toMarkdown } from './core/markdown';
-import type { CatalogPreset, SetupId, UserPreset } from './core/types';
+import type { CatalogPreset, ComparisonState, SetupId, UserPreset } from './core/types';
 import {
   createExportBundle,
   createUserPresetId,
@@ -45,6 +49,14 @@ export default function App() {
   const isDesktopWide = useMediaQuery('(min-width: 768px)');
   const isSidebarLayout = useMediaQuery('(min-width: 1024px)');
 
+  const [viewMode, setViewMode] = useState<'entry' | 'wizard' | 'compare'>(() =>
+    initialResolution.hasValidHash || initialResolution.hadMalformedHash ? 'compare' : 'entry',
+  );
+  const [wizardReturnTo, setWizardReturnTo] = useState<'entry' | 'compare'>('entry');
+  const [advancedMode, setAdvancedMode] = useState(false);
+  const [partModal, setPartModal] = useState<{ setupId: SetupId; part: 'stem' | 'bar' } | null>(
+    null,
+  );
   const [activeSetupId, setActiveSetupId] = useState<SetupId>('A');
   const [selectedComparisonIndex, setSelectedComparisonIndex] = useState(0);
   const [presetPickerOpen, setPresetPickerOpen] = useState(false);
@@ -79,7 +91,7 @@ export default function App() {
     if (result.notice) showToast(result.notice);
   }, [presetStore, showToast]);
 
-  useUrlSync(state);
+  useUrlSync(state, viewMode === 'compare');
 
   const { kinematics, comparisons } = useMemo(() => deriveComparison(state), [state]);
 
@@ -106,6 +118,35 @@ export default function App() {
       setSelectedComparisonIndex(0);
     }
   }, [comparisons.length, selectedComparisonIndex]);
+
+  const handleStartWizard = (origin: 'entry' | 'compare') => {
+    setWizardReturnTo(origin);
+    setViewMode('wizard');
+  };
+
+  const handleCompleteWizard = (nextState: ComparisonState) => {
+    dispatch({ type: 'LOAD_STATE', state: nextState });
+    setActiveSetupId('A');
+    setSelectedComparisonIndex(0);
+    setAdvancedMode(false);
+    setViewMode('compare');
+  };
+
+  const handleOpenExample = () => {
+    dispatch({ type: 'RESET_DEFAULT' });
+    setActiveSetupId('A');
+    setSelectedComparisonIndex(0);
+    setAdvancedMode(false);
+    setViewMode('compare');
+  };
+
+  const handleOpenExpertMode = () => {
+    dispatch({ type: 'RESET_DEFAULT' });
+    setActiveSetupId('A');
+    setSelectedComparisonIndex(0);
+    setAdvancedMode(true);
+    setViewMode('compare');
+  };
 
   const handleCopyAToB = () => {
     dispatch({ type: 'COPY_A_TO_B' });
@@ -267,6 +308,7 @@ export default function App() {
     setUserPresets(writeResult.presets);
     setActiveSetupId('A');
     setSelectedComparisonIndex(0);
+    setViewMode('compare');
     const presetSummary =
       merge.addedCount + merge.updatedCount > 0
         ? ` · ${merge.addedCount} new, ${merge.updatedCount} updated preset${merge.addedCount + merge.updatedCount === 1 ? '' : 's'}`
@@ -387,6 +429,25 @@ export default function App() {
         : 'My handlebar'
       : 'My stem';
 
+  const modalSetupIndex = partModal
+    ? state.setups.findIndex((setup) => setup.id === partModal.setupId)
+    : -1;
+  const modalSetup = modalSetupIndex >= 0 ? state.setups[modalSetupIndex] : undefined;
+  const modalKinematics = modalSetupIndex >= 0 ? kinematics[modalSetupIndex] : undefined;
+
+  const selectedSetupsBar = (
+    <SelectedSetupsBar
+      setups={state.setups}
+      advancedMode={advancedMode}
+      onToggleAdvanced={() => setAdvancedMode((prev) => !prev)}
+      onStartWizard={() => handleStartWizard('compare')}
+      onEditPart={(setupId, part) => {
+        setActiveSetupId(setupId);
+        setPartModal({ setupId, part });
+      }}
+    />
+  );
+
   return (
     <div className="min-h-screen bg-bg text-ink">
       <div
@@ -397,9 +458,13 @@ export default function App() {
         }
       >
         <AppHeader
+          mode={viewMode}
+          advancedMode={advancedMode}
           htaDeg={state.htaDeg}
           onSetHta={(value) => dispatch({ type: 'SET_HTA', value })}
           onShare={handleShare}
+          onStartWizard={() => handleStartWizard('compare')}
+          onToggleAdvanced={() => setAdvancedMode((prev) => !prev)}
           onCopyAToB={handleCopyAToB}
           onSwapAB={handleSwap}
           onCopyMarkdown={handleCopyMarkdown}
@@ -409,9 +474,46 @@ export default function App() {
           onOpenAbout={() => setAboutOpen(true)}
         />
 
-        {isSidebarLayout ? (
-          <div className="flex items-start gap-4">
-            <main className="min-w-0 flex-1">
+        {viewMode === 'entry' && (
+          <EntryScreen
+            onStartWizard={() => handleStartWizard('entry')}
+            onOpenExample={handleOpenExample}
+            onOpenExpertMode={handleOpenExpertMode}
+            onImportFile={handleImportFile}
+          />
+        )}
+
+        {viewMode === 'wizard' && (
+          <SetupWizard
+            userPresets={userPresets}
+            cancelLabel={wizardReturnTo === 'compare' ? 'Back to comparison' : 'Back to start'}
+            onComplete={handleCompleteWizard}
+            onCancel={() => setViewMode(wizardReturnTo)}
+          />
+        )}
+
+        {viewMode === 'compare' &&
+          (isSidebarLayout && advancedMode ? (
+            <div className="flex items-start gap-4">
+              <main className="min-w-0 flex-1">
+                {selectedSetupsBar}
+                <CockpitViewport
+                  htaDeg={state.htaDeg}
+                  setups={state.setups}
+                  kinematics={kinematics}
+                  comparisons={comparisons}
+                />
+                {readoutSection}
+              </main>
+              <aside className="w-[390px] shrink-0">
+                <div className="sticky top-3 max-h-[calc(100vh-1.5rem)] overflow-y-auto">
+                  {controlsPanel}
+                </div>
+              </aside>
+            </div>
+          ) : isSidebarLayout ? (
+            <main className="min-w-0">
+              {selectedSetupsBar}
               <CockpitViewport
                 htaDeg={state.htaDeg}
                 setups={state.setups}
@@ -420,25 +522,20 @@ export default function App() {
               />
               {readoutSection}
             </main>
-            <aside className="w-[390px] shrink-0">
-              <div className="sticky top-3 max-h-[calc(100vh-1.5rem)] overflow-y-auto">
-                {controlsPanel}
-              </div>
-            </aside>
-          </div>
-        ) : (
-          <>
-            <CockpitViewport
-              htaDeg={state.htaDeg}
-              setups={state.setups}
-              kinematics={kinematics}
-              comparisons={comparisons}
-              compactFooter={compactFooter}
-            />
-            {isDesktopWide && readoutSection}
-            <div className="mt-3">{controlsPanel}</div>
-          </>
-        )}
+          ) : (
+            <>
+              <CockpitViewport
+                htaDeg={state.htaDeg}
+                setups={state.setups}
+                kinematics={kinematics}
+                comparisons={comparisons}
+                compactFooter={compactFooter}
+              />
+              <div className="mt-3">{selectedSetupsBar}</div>
+              {isDesktopWide && readoutSection}
+              {advancedMode && <div className="mt-3">{controlsPanel}</div>}
+            </>
+          ))}
 
         <footer className="mt-6 border-t border-border pt-4 text-center text-xs text-muted">
           <span className="inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
@@ -533,6 +630,84 @@ export default function App() {
           <SetupCards setups={state.setups} kinematics={kinematics} />
           <DeltaTable setups={state.setups} kinematics={kinematics} comparisons={comparisons} />
         </div>
+      </Modal>
+
+      <Modal
+        open={Boolean(partModal && modalSetup && modalKinematics)}
+        onClose={() => setPartModal(null)}
+        title={
+          partModal && modalSetup
+            ? `Setup ${modalSetup.id} · ${partModal.part === 'stem' ? 'Stem' : 'Handlebar'}`
+            : 'Change part'
+        }
+        eyebrow={modalSetup ? `${modalSetup.id} · ${modalSetup.label}` : undefined}
+        size="lg"
+        footer={
+          <button
+            type="button"
+            onClick={() => setPartModal(null)}
+            className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-teal px-4 text-xs font-semibold text-white hover:bg-teal-dark"
+          >
+            Done
+          </button>
+        }
+      >
+        {partModal && modalSetup && modalKinematics && partModal.part === 'stem' && (
+          <StemSelector
+            stem={modalSetup.stem}
+            integratedPresetId={modalSetup.integratedPresetId}
+            userPresets={userPresets}
+            onSetStemField={(field, value) =>
+              dispatch({ type: 'SET_STEM_FIELD', setupId: modalSetup.id, field, value })
+            }
+            onApplyCatalogStem={(preset) =>
+              dispatch({ type: 'APPLY_STEM_PRESET', setupId: modalSetup.id, spec: preset.spec })
+            }
+            onApplyUserStem={(preset) =>
+              dispatch({ type: 'APPLY_STEM_PRESET', setupId: modalSetup.id, spec: preset.spec })
+            }
+          />
+        )}
+        {partModal && modalSetup && modalKinematics && partModal.part === 'bar' && (
+          <HandlebarSelector
+            bar={modalSetup.bar}
+            widths={modalKinematics.widths}
+            integratedPresetId={modalSetup.integratedPresetId}
+            userPresets={userPresets}
+            onApplyCatalogBar={(preset) =>
+              dispatch({
+                type: 'APPLY_HANDLEBAR_PRESET',
+                setupId: modalSetup.id,
+                spec: preset.spec,
+                name: preset.meta.name,
+              })
+            }
+            onApplyCatalogCockpit={(preset) =>
+              dispatch({
+                type: 'APPLY_COCKPIT_PRESET',
+                setupId: modalSetup.id,
+                presetId: preset.meta.id,
+                stem: preset.stem,
+                bar: preset.bar,
+                name: preset.meta.name,
+              })
+            }
+            onApplyUserBar={(preset) =>
+              dispatch({
+                type: 'APPLY_HANDLEBAR_PRESET',
+                setupId: modalSetup.id,
+                spec: preset.spec,
+                name: preset.name,
+              })
+            }
+            onSetBarField={(field, value) =>
+              dispatch({ type: 'SET_BAR_FIELD', setupId: modalSetup.id, field, value })
+            }
+            onSetWidthMode={(mode) =>
+              dispatch({ type: 'SET_WIDTH_MODE', setupId: modalSetup.id, mode })
+            }
+          />
+        )}
       </Modal>
 
       <AboutDialog open={aboutOpen} onClose={() => setAboutOpen(false)} />

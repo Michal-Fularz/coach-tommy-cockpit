@@ -31,9 +31,9 @@ Live at <https://michal-fularz.github.io/coach-tommy-cockpit/> (deployed from `m
 - `public/assets/hero.jpg` — `1200px` web hero banner (lazy-loaded in About; self-contained copy, never hotlink across repos).
 - `public/assets/icon.jpg` — `256x256` square favicon/avatar (header + favicon).
 - `src/core/` — pure TS types, kinematics (`kinematics.ts` owns all trig), summary, URL codec, Markdown formatter, validation; no React/DOM.
-- `src/data/` — seeded default scenario, 18 curated presets with provenance, storage + JSON export/import.
+- `src/data/` — seeded default scenario, standard stem matrix (`standardStems.ts`), 18 curated presets with provenance, storage + JSON export/import.
 - `src/state/` — pure comparison reducer and derived selectors.
-- `src/components/` — viewport (blueprint stage, SVG views, helpers), controls, readout and layout components.
+- `src/components/` — onboarding (`EntryScreen`, `SetupWizard`), viewport (blueprint stage, SVG views, helpers), controls (`PartPickers`, `SelectedSetupsBar`, `SetupEditor`), readout and layout components.
 - `src/hooks/` — `useUrlSync` (robust share hash) and `useMediaQuery`.
 - `scripts/check-purity.mjs` — CI guard: core is React/DOM-free; no trigonometry outside `src/core/kinematics.ts`.
 - `.github/workflows/ci.yml` — typecheck, purity check, tests, build on PRs/pushes.
