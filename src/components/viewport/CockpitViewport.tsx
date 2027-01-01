@@ -80,8 +80,6 @@ export function CockpitViewport({
 
   const [activeView, setActiveView] = useState<ViewKey>('side');
   const [display, setDisplay] = useState<ViewDisplayOptions>({
-    grid: true,
-    dimensions: true,
     labels: true,
   });
   const [mode, setMode] = useState<StageViewMode>('fit');

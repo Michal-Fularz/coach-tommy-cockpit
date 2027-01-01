@@ -4,11 +4,11 @@ import { createDefaultScenario } from '../../data/defaultScenario';
 import {
   boxCandidates,
   clampTransformZoom,
+  computeScaleBar,
   computeStageBounds,
   computeTransformForMode,
   COCKPIT_PADDING_MM,
   dashArray,
-  deltaCalloutLines,
   deltaReadoutLines,
   fitViewTransform,
   FIT_PADDING_MM,
@@ -21,8 +21,6 @@ import {
   placeTooltipBox,
   projectPoint,
   projectSetup,
-  scaleBarLength,
-  shouldShowDropsCallout,
   textBoxSize,
   viewBoxFromTransform,
   viewRelevantText,
@@ -276,12 +274,43 @@ describe('markers, dashes, grid and scale bar', () => {
     }
   });
 
-  it('chooses a readable scale bar length across zoom levels', () => {
-    expect(scaleBarLength(1.4)).toBe(50);
-    expect(scaleBarLength(1)).toBe(100);
-    expect(scaleBarLength(0.4)).toBe(100);
-    expect(scaleBarLength(2.5)).toBe(20);
-    expect(scaleBarLength(6)).toBe(10);
+  it('aligns scale bar to full grid steps on exact grid lines across views and zooms', () => {
+    const cases: Array<{ name: string; viewBox: ViewBox; pxPerMm: number; expectedMm: number }> = [
+      {
+        name: 'zoomed side (10/50 grid)',
+        viewBox: { minX: -50, minY: -120, width: 320, height: 220 },
+        pxPerMm: 2,
+        expectedMm: 50,
+      },
+      {
+        name: 'default side (20/100 grid)',
+        viewBox: { minX: -80, minY: -150, width: 480, height: 320 },
+        pxPerMm: 1.4,
+        expectedMm: 100,
+      },
+      {
+        name: 'wide top/front (20/100 grid)',
+        viewBox: { minX: -350, minY: -250, width: 700, height: 420 },
+        pxPerMm: 0.9,
+        expectedMm: 100,
+      },
+      {
+        name: 'mobile narrow side (20/100 grid)',
+        viewBox: { minX: -75, minY: -140, width: 430, height: 260 },
+        pxPerMm: 0.85,
+        expectedMm: 100,
+      },
+    ];
+    for (const testCase of cases) {
+      const bar = computeScaleBar(testCase.viewBox, testCase.pxPerMm);
+      expect(bar.lengthMm, testCase.name).toBe(testCase.expectedMm);
+      expect(bar.lengthMm % bar.stepMm, `${testCase.name} whole grid steps`).toBe(0);
+      expectClose(bar.x2 - bar.x1, bar.lengthMm, `${testCase.name} span`);
+      expectClose(Math.abs(bar.x1 % bar.stepMm), 0, `${testCase.name} x1 grid-aligned`);
+      expectClose(Math.abs(bar.x2 % bar.stepMm), 0, `${testCase.name} x2 grid-aligned`);
+      expect(bar.x1).toBeGreaterThanOrEqual(testCase.viewBox.minX);
+      expect(bar.x2).toBeLessThanOrEqual(testCase.viewBox.minX + testCase.viewBox.width);
+    }
   });
 });
 
@@ -408,7 +437,7 @@ describe('label, callout and tooltip collision placement', () => {
   });
 });
 
-describe('readout and callout text', () => {
+describe('readout text', () => {
   it('formats view-relevant and full coordinates with true minus signs', () => {
     const point = { x: 144.161, y: 58.7157, z: 210 };
     expect(viewRelevantText('side', point)).toBe('Reach 144.2 · Stack 58.7 mm');
@@ -423,37 +452,5 @@ describe('readout and callout text', () => {
     const lines = deltaReadoutLines({ dx: 12.3915, dy: -16.6481, dw: 0 }, 'B vs A');
     expect(lines[0]).toBe('B vs A: ΔX +12.4 longer · ΔY −16.6 lower');
     expect(lines[1]).toBe('ΔW 0.0 unchanged');
-  });
-
-  it('formats delta callout boxes with exact 0.1 mm values', () => {
-    const lines = deltaCalloutLines('B vs A', { dx: 12.3915, dy: -16.6481, dw: 0 });
-    expect(lines).toEqual(['B vs A', 'ΔX +12.4 · ΔY −16.6 · ΔW 0.0 mm']);
-  });
-
-  it('detects when drops callout should be shown', () => {
-    expect(
-      shouldShowDropsCallout({
-        clamp: { dx: 12.3915, dy: -16.6481, dw: 0 },
-        tops: { dx: 12.3915, dy: -16.6481, dw: 0 },
-        hoods: { dx: 12.3915, dy: -16.6481, dw: 0 },
-        drops: { dx: 12.3915, dy: -16.6481, dw: 0 },
-      }),
-    ).toBe(false);
-    expect(
-      shouldShowDropsCallout({
-        clamp: { dx: 0, dy: 0, dw: 0 },
-        tops: { dx: 0, dy: 0, dw: 0 },
-        hoods: { dx: 10, dy: -5, dw: -20 },
-        drops: { dx: 10, dy: -15, dw: -30 },
-      }),
-    ).toBe(true);
-    expect(
-      shouldShowDropsCallout({
-        clamp: { dx: 0, dy: 0, dw: 0 },
-        tops: { dx: 0, dy: 0, dw: 0 },
-        hoods: { dx: 0, dy: 0, dw: 0 },
-        drops: { dx: 0, dy: -10, dw: 0 },
-      }),
-    ).toBe(true);
   });
 });

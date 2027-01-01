@@ -1,12 +1,11 @@
 import { useMemo } from 'react';
-import { buildAnnotationObstacles, buildViewModel, layoutViewModelAnnotations } from './blueprintModel';
+import { buildAnnotationObstacles, buildViewModel, layoutViewModelLabels } from './blueprintModel';
 import {
-  AnnotationsLayer,
   AxisHint,
-  DeltaArrowsLayer,
   GeometryLine,
   GeometryPath,
   GridLayer,
+  LabelsLayer,
   MarkersLayer,
   OriginCrosshair,
   ScaleBar,
@@ -27,11 +26,11 @@ export function TopViewSvg({ setups, htaDeg, viewBox, pxPerMm, display }: OrthoV
     [viewBox],
   );
   const obstacles = useMemo(
-    () => buildAnnotationObstacles(model, bounds, pxPerMm),
-    [model, bounds, pxPerMm],
+    () => buildAnnotationObstacles(model, viewBox, pxPerMm),
+    [model, viewBox, pxPerMm],
   );
-  const annotations = useMemo(
-    () => layoutViewModelAnnotations(model, bounds, display, pxPerMm, obstacles),
+  const labels = useMemo(
+    () => layoutViewModelLabels(model, bounds, display, pxPerMm, obstacles),
     [model, bounds, display, pxPerMm, obstacles],
   );
 
@@ -49,7 +48,7 @@ export function TopViewSvg({ setups, htaDeg, viewBox, pxPerMm, display }: OrthoV
         </clipPath>
       </defs>
       <g clipPath="url(#clip-top)">
-        {display.grid && <GridLayer viewBox={viewBox} pxPerMm={pxPerMm} />}
+        <GridLayer viewBox={viewBox} pxPerMm={pxPerMm} />
         <OriginCrosshair pxPerMm={pxPerMm} />
         {model.entries.map(({ data, geometry }) => {
           const mirrored = geometry.mirrored;
@@ -108,14 +107,7 @@ export function TopViewSvg({ setups, htaDeg, viewBox, pxPerMm, display }: OrthoV
             </g>
           );
         })}
-        {display.dimensions && (
-          <DeltaArrowsLayer view="top" arrows={model.arrows} pxPerMm={pxPerMm} />
-        )}
-        <AnnotationsLayer
-          labels={annotations.labels}
-          callouts={annotations.callouts}
-          pxPerMm={pxPerMm}
-        />
+        <LabelsLayer labels={labels} pxPerMm={pxPerMm} />
         <MarkersLayer view="top" markers={model.markers} viewBox={viewBox} pxPerMm={pxPerMm} />
         <AxisHint view="top" viewBox={viewBox} pxPerMm={pxPerMm} />
         <ScaleBar viewBox={viewBox} pxPerMm={pxPerMm} />

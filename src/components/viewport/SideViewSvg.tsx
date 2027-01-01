@@ -1,12 +1,11 @@
 import { useMemo } from 'react';
-import { buildAnnotationObstacles, buildViewModel, layoutViewModelAnnotations } from './blueprintModel';
+import { buildAnnotationObstacles, buildViewModel, layoutViewModelLabels } from './blueprintModel';
 import {
-  AnnotationsLayer,
   AxisHint,
-  DeltaArrowsLayer,
   GeometryLine,
   GeometryPath,
   GridLayer,
+  LabelsLayer,
   MarkersLayer,
   OriginCrosshair,
   ScaleBar,
@@ -27,11 +26,11 @@ export function SideViewSvg({ setups, htaDeg, viewBox, pxPerMm, display }: Ortho
     [viewBox],
   );
   const obstacles = useMemo(
-    () => buildAnnotationObstacles(model, bounds, pxPerMm),
-    [model, bounds, pxPerMm],
+    () => buildAnnotationObstacles(model, viewBox, pxPerMm),
+    [model, viewBox, pxPerMm],
   );
-  const annotations = useMemo(
-    () => layoutViewModelAnnotations(model, bounds, display, pxPerMm, obstacles),
+  const labels = useMemo(
+    () => layoutViewModelLabels(model, bounds, display, pxPerMm, obstacles),
     [model, bounds, display, pxPerMm, obstacles],
   );
   const headTubeHalf = pxToMm(9, pxPerMm);
@@ -50,7 +49,7 @@ export function SideViewSvg({ setups, htaDeg, viewBox, pxPerMm, display }: Ortho
         </clipPath>
       </defs>
       <g clipPath="url(#clip-side)">
-        {display.grid && <GridLayer viewBox={viewBox} pxPerMm={pxPerMm} />}
+        <GridLayer viewBox={viewBox} pxPerMm={pxPerMm} />
         <OriginCrosshair pxPerMm={pxPerMm} />
         <line
           x1={-headTubeHalf}
@@ -119,14 +118,7 @@ export function SideViewSvg({ setups, htaDeg, viewBox, pxPerMm, display }: Ortho
             />
           </g>
         ))}
-        {display.dimensions && (
-          <DeltaArrowsLayer view="side" arrows={model.arrows} pxPerMm={pxPerMm} />
-        )}
-        <AnnotationsLayer
-          labels={annotations.labels}
-          callouts={annotations.callouts}
-          pxPerMm={pxPerMm}
-        />
+        <LabelsLayer labels={labels} pxPerMm={pxPerMm} />
         <MarkersLayer view="side" markers={model.markers} viewBox={viewBox} pxPerMm={pxPerMm} />
         <AxisHint view="side" viewBox={viewBox} pxPerMm={pxPerMm} />
         <ScaleBar viewBox={viewBox} pxPerMm={pxPerMm} />
