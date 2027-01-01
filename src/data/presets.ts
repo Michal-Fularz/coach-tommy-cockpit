@@ -332,7 +332,7 @@ export const CATALOG_PRESETS: CatalogPreset[] = [
       lastVerified: ORBEA_DEMO_VERIFIED_DATE,
       measureMethod: 'hood-cc',
       sourceNote:
-        'Official PRO page: 400 mm Hood C-C, 72 mm reach, 100 mm compact drop, 12° flare, UD T700 carbon with Dyneema, 31.8 mm clamp. 4° forward sweep and aero top downslope not modelled in v1 (nominal 0° backsweep, 0 mm rise).',
+        'Official PRO page: 400 mm Hood C-C, 72 mm reach, 100 mm compact drop, 12° flare, 4° forward sweep, UD T700 carbon with Dyneema, 31.8 mm clamp. Aero top downslope not modelled (nominal 0 mm rise).',
       material: 'carbon',
       barBoreMm: 31.8,
     },
@@ -343,7 +343,7 @@ export const CATALOG_PRESETS: CatalogPreset[] = [
       dropMm: 100,
       riseMm: 0,
       flareDeg: 12,
-      backsweepDeg: 0,
+      backsweepDeg: -4,
     },
   },
   {

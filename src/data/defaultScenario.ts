@@ -114,7 +114,7 @@ export const PRO_DISCOVER_AERO_CARBON_BAR: BarGeometry = {
   dropMm: 100,
   riseMm: 0,
   flareDeg: 12,
-  backsweepDeg: 0,
+  backsweepDeg: -4,
 };
 
 export function createZippXplrBar(): HandlebarSpec {

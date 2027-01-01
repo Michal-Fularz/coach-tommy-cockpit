@@ -197,6 +197,7 @@ describe('Orbea Terra (2020) bar & stem swap demo scenario', () => {
     });
     expect(setupA.bar.name).toBe('Orbea OC1 All Road 42');
     expect(setupB.bar.name).toBe('PRO Discover Aero Carbon 40');
+    expect(setupB.bar.backsweepDeg).toBe(-4);
 
     const a = computeSetup(setupA, scenario.htaDeg);
     const b = computeSetup(setupB, scenario.htaDeg);
@@ -206,9 +207,14 @@ describe('Orbea Terra (2020) bar & stem swap demo scenario', () => {
     expectClose(a.clamp.y, 54.9936, 'A clamp.y');
     expectClose(b.clamp.x, 85.14, 'B clamp.x');
     expectClose(b.clamp.y, 56.9016, 'B clamp.y');
+    expectClose(b.shoulder.x, 95.9786, 'B shoulder.x');
+    expectClose(b.tops.x, 91.6432, 'B tops.x');
 
     expectClose(delta.clamp.dx, 9.8163, 'clamp dx');
     expectClose(delta.clamp.dy, 1.9081, 'clamp dy');
+    expectClose(delta.tops.dx, 16.3195, 'tops dx');
+    expectClose(delta.tops.dy, 1.9081, 'tops dy');
+    expectClose(delta.tops.dw, -12.0, 'tops dw');
     expectClose(delta.hoods.dx, 1.8163, 'hoods dx');
     expectClose(delta.hoods.dy, 1.9081, 'hoods dy');
     expectClose(delta.hoods.dw, -20.0, 'hoods dw');

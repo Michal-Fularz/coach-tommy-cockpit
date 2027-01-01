@@ -13,6 +13,7 @@ A gravel rider on a ~2020 **Orbea Terra** swaps from the stock **420 mm alloy ha
 At first glance, going `+10 mm` longer on the stem sounds like a noticeably more stretched-out riding position. Plotting the exact geometry reveals what actually happens:
 
 - **Hoods reach is nearly unchanged (`+1.8 mm`):** the `+10 mm` longer stem (`+9.8 mm` horizontal reach at the clamp) is almost completely offset by the PRO Discover Aero Carbon's shorter reach (`72 mm` vs `80 mm`, `−8.0 mm`).
+- **Tops move noticeably further forward (`+16.3 mm`):** even though hoods stay almost put, the `+10 mm` longer stem (`+9.8 mm`) combines with the PRO Discover Aero Carbon's **`4°` forward sweep** (`+6.5 mm` at the tops reference, `+10.8 mm` at the shoulders) to shift where your hands rest on the tops.
 - **Hoods stack rises slightly (`+1.9 mm`):** a `−8°` stem on a `71.0°` head tube tilts upward at `+11°` relative to horizontal, so extending it by `10 mm` nudges the clamp slightly up.
 - **Hoods narrow by `20.0 mm`** (`420 → 400 mm` C-C).
 - **Drops change dramatically (`+26.9 mm` higher, `−30.6 mm` narrower):** switching from a `125 mm` drop to a shallow `100 mm` compact drop raises the lower grip by ~27 mm and reduces accumulated flare width (`12°` over `100 mm` vs `125 mm`) from `473.1 mm` to `442.5 mm` C-C.
@@ -59,7 +60,7 @@ Shared headset assumptions (nominal, identical in Setup A and Setup B so headset
 | **Drop** | `125 mm` | `100 mm` (compact) |
 | **Flare** | `12°` | `12°` |
 | **Rise** | `0 mm` *(not published — nominal)* | `0 mm` *(aero top downslope not modelled — nominal)* |
-| **Backsweep** | `0°` *(not published — nominal)* | `0°` *(official `4°` forward sweep not modelled in v1)* |
+| **Top sweep** | `0°` *(not published — nominal)* | `4°` forward *(official PRO spec)* |
 | **Clamp / Material** | `31.8 mm` · 6061 alloy | `31.8 mm` · UD T700 carbon + Dyneema |
 | **Last verified** | `2027-01-01` | `2027-01-01` |
 | **Source** | [Gravel Cyclist — 2020 Orbea Terra specs](https://www.gravelcyclist.com/bicycle-tech/orbea-releases-the-2020-terra-gravel-bike-with-shimano-grx-new-paint-and-more/) | [PRO Bikegear — Discover Aero Carbon](https://www.pro-bikegear.com/products/pro-discover-aero-carbon-handlebar) |
@@ -87,7 +88,8 @@ Computed from `docs/04-kinematics-and-verification-spec.md` formulas (all values
 |---|---|---|---|
 | `steerer` | `(−13.0227, 37.8207)` | `(−13.0227, 37.8207)` | — |
 | `clamp` | `(75.3237, 54.9936)` | `(85.1400, 56.9016)` | `ΔX +9.8163`, `ΔY +1.9081`, `ΔW 0` |
-| `tops` | `(75.3237, 54.9936, 144.0000)` | `(85.1400, 56.9016, 138.0000)` | `ΔX +9.8163`, `ΔY +1.9081`, `ΔW −12.0000` |
+| `shoulder` | `(75.3237, 54.9936, 210.0000)` | `(95.9786, 56.9016, 200.0000)` | `ΔX +20.6549`, `ΔY +1.9081`, `ΔW −20.0000` |
+| `tops` | `(75.3237, 54.9936, 144.0000)` | `(91.6432, 56.9016, 138.0000)` | `ΔX +16.3195`, `ΔY +1.9081`, `ΔW −12.0000` |
 | `hoods` | `(155.3237, 54.9936, 210.0000)` | `(157.1400, 56.9016, 200.0000)` | `ΔX +1.8163`, `ΔY +1.9081`, `ΔW −20.0000` |
 | `drops` | `(125.3237, −70.0064, 236.5696)` | `(127.1400, −43.0984, 221.2557)` | `ΔX +1.8163`, `ΔY +26.9081`, `ΔW −30.6278` |
 | Hood C-C | `420.0000` | `400.0000` | `−20.0000` |
