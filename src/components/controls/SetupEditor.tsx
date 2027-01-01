@@ -241,6 +241,7 @@ export function SetupEditor({
             helpText="Vertical offset above the clamp (+15 mm on riser bars)."
           />
           <TopSweepControl
+            key={setup.id}
             value={bar.backsweepDeg}
             onChange={(value) => onSetBarField('backsweepDeg', value)}
           />

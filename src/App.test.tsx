@@ -166,6 +166,35 @@ describe('App guided entry, 4-step wizard, and quiet compare flow', () => {
     expect(forwardBtn.getAttribute('aria-pressed')).toBe('true');
     const sweepInput = dialog!.querySelector<HTMLInputElement>('input[aria-label="Sweep angle"]');
     expect(sweepInput?.value).toBe('4');
+
+    // Close modal, enter Advanced mode, inspect Setup B (-4°), then switch to Setup A (0°)
+    // and verify TopSweepControl does NOT leak Setup B's Forward direction onto straight Setup A.
+    act(() => {
+      findButton(dialog!, 'Done').click();
+    });
+    act(() => {
+      findButton(el, 'Advanced mode').click();
+    });
+    const tabs = Array.from(el.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+    const tabA = tabs.find((tab) => tab.textContent?.includes('Current'));
+    const tabB = tabs.find((tab) => tab.textContent?.includes('New'));
+    if (!tabA || !tabB) throw new Error('missing setup tabs');
+
+    act(() => tabB.click());
+    const aside = el.querySelector('aside');
+    if (!aside) throw new Error('missing advanced sidebar');
+    act(() => {
+      findButton(aside, /More bar geometry/).click();
+    });
+    expect(findButton(aside, 'Forward').getAttribute('aria-pressed')).toBe('true');
+
+    act(() => tabA.click());
+    expect(findButton(aside, 'Back').getAttribute('aria-pressed')).toBe('true');
+    expect(findButton(aside, 'Forward').getAttribute('aria-pressed')).toBe('false');
+    act(() => {
+      findButton(aside, 'Increase Sweep angle').click();
+    });
+    expect(aside.textContent).toContain('0.5° back');
   });
 
   it('opens Expert mode directly from Entry with full sliders visible', () => {
