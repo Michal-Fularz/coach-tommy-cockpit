@@ -95,8 +95,38 @@ export const SEEDED_SPACERS_MM = 10;
 export const SEEDED_DUST_CAP_MM = 10;
 export const SEEDED_CLAMP_STACK_MM = 40;
 
+export const ORBEA_TERRA_HTA_DEG = 71;
+
+export const ORBEA_OC1_ALL_ROAD_BAR: BarGeometry = {
+  widthMm: 420,
+  widthMode: 'hood-cc',
+  reachMm: 80,
+  dropMm: 125,
+  riseMm: 0,
+  flareDeg: 12,
+  backsweepDeg: 0,
+};
+
+export const PRO_DISCOVER_AERO_CARBON_BAR: BarGeometry = {
+  widthMm: 400,
+  widthMode: 'hood-cc',
+  reachMm: 72,
+  dropMm: 100,
+  riseMm: 0,
+  flareDeg: 12,
+  backsweepDeg: 0,
+};
+
 export function createZippXplrBar(): HandlebarSpec {
   return { ...ZIPP_XPLR_BAR, name: 'Zipp Service Course 70 XPLR 420' };
+}
+
+export function createOrbeaOc1AllRoadBar(): HandlebarSpec {
+  return { ...ORBEA_OC1_ALL_ROAD_BAR, name: 'Orbea OC1 All Road 42' };
+}
+
+export function createProDiscoverAeroCarbonBar(): HandlebarSpec {
+  return { ...PRO_DISCOVER_AERO_CARBON_BAR, name: 'PRO Discover Aero Carbon 40' };
 }
 
 export function createGenericSetup(id: SetupId, label?: string): CockpitSetup {
@@ -135,3 +165,56 @@ export function createDefaultScenario(): ComparisonState {
     ],
   };
 }
+
+export function createOrbeaTerraScenario(): ComparisonState {
+  const baseStem: StemSpec = {
+    lengthMm: 90,
+    angleDeg: -8,
+    spacersMm: SEEDED_SPACERS_MM,
+    dustCapMm: SEEDED_DUST_CAP_MM,
+    clampStackMm: SEEDED_CLAMP_STACK_MM,
+  };
+  return {
+    version: 1,
+    htaDeg: ORBEA_TERRA_HTA_DEG,
+    setups: [
+      {
+        id: 'A',
+        label: 'Current',
+        stem: baseStem,
+        bar: createOrbeaOc1AllRoadBar(),
+      },
+      {
+        id: 'B',
+        label: 'New',
+        stem: { ...baseStem, lengthMm: 100, angleDeg: -8 },
+        bar: createProDiscoverAeroCarbonBar(),
+      },
+    ],
+  };
+}
+
+export type ReadyMadeExampleId = 'terrel-stem-swap' | 'orbea-terra-cockpit-swap';
+
+export interface ReadyMadeExample {
+  id: ReadyMadeExampleId;
+  title: string;
+  subtitle: string;
+  createState: () => ComparisonState;
+}
+
+export const READY_MADE_EXAMPLES: ReadyMadeExample[] = [
+  {
+    id: 'terrel-stem-swap',
+    title: 'Propain Terrel CF M stem swap',
+    subtitle: '90 mm −6° vs 100 mm −17° on Zipp Service Course 70 XPLR 420 (70.5° HTA).',
+    createState: createDefaultScenario,
+  },
+  {
+    id: 'orbea-terra-cockpit-swap',
+    title: 'Orbea Terra (2020) bar & stem swap',
+    subtitle:
+      'Orbea OC1 All Road 420 + 90 mm −8° vs PRO Discover Aero Carbon 400 + 100 mm −8° (71° HTA).',
+    createState: createOrbeaTerraScenario,
+  },
+];

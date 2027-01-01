@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { computeDelta, computeSetup } from '../core/kinematics';
 import { summarizeDelta } from '../core/summary';
-import { createDefaultScenario, createGenericSetup, SETUP_VISUALS } from './defaultScenario';
+import {
+  createDefaultScenario,
+  createGenericSetup,
+  createOrbeaTerraScenario,
+  READY_MADE_EXAMPLES,
+  SETUP_VISUALS,
+} from './defaultScenario';
 
 const TOL = 0.02;
 
@@ -161,5 +167,66 @@ describe('default scenario factory helpers', () => {
     expect(SETUP_VISUALS.C.color).toBe('#6b4fa3');
     expect(SETUP_VISUALS.C.marker).toBe('triangle');
     expect(SETUP_VISUALS.C.dash).toBe('dotted');
+  });
+});
+
+describe('Orbea Terra (2020) bar & stem swap demo scenario', () => {
+  const scenario = createOrbeaTerraScenario();
+  const setupA = scenario.setups[0];
+  const setupB = scenario.setups[1];
+
+  it('matches documented Orbea Terra specs and hand-verified deltas', () => {
+    expect(scenario.version).toBe(1);
+    expect(scenario.htaDeg).toBe(71);
+    expect(scenario.setups).toHaveLength(2);
+    if (!setupA || !setupB) throw new Error('missing Orbea demo setups');
+
+    expect(setupA.stem).toEqual({
+      lengthMm: 90,
+      angleDeg: -8,
+      spacersMm: 10,
+      dustCapMm: 10,
+      clampStackMm: 40,
+    });
+    expect(setupB.stem).toEqual({
+      lengthMm: 100,
+      angleDeg: -8,
+      spacersMm: 10,
+      dustCapMm: 10,
+      clampStackMm: 40,
+    });
+    expect(setupA.bar.name).toBe('Orbea OC1 All Road 42');
+    expect(setupB.bar.name).toBe('PRO Discover Aero Carbon 40');
+
+    const a = computeSetup(setupA, scenario.htaDeg);
+    const b = computeSetup(setupB, scenario.htaDeg);
+    const delta = computeDelta(a, b);
+
+    expectClose(a.clamp.x, 75.3237, 'A clamp.x');
+    expectClose(a.clamp.y, 54.9936, 'A clamp.y');
+    expectClose(b.clamp.x, 85.14, 'B clamp.x');
+    expectClose(b.clamp.y, 56.9016, 'B clamp.y');
+
+    expectClose(delta.clamp.dx, 9.8163, 'clamp dx');
+    expectClose(delta.clamp.dy, 1.9081, 'clamp dy');
+    expectClose(delta.hoods.dx, 1.8163, 'hoods dx');
+    expectClose(delta.hoods.dy, 1.9081, 'hoods dy');
+    expectClose(delta.hoods.dw, -20.0, 'hoods dw');
+    expectClose(delta.drops.dx, 1.8163, 'drops dx');
+    expectClose(delta.drops.dy, 26.9081, 'drops dy');
+    expectClose(delta.drops.dw, -30.6278, 'drops dw');
+
+    expectClose(a.widths.dropsCcMm, 473.1391, 'A drop C-C');
+    expectClose(b.widths.dropsCcMm, 442.5113, 'B drop C-C');
+    expect(summarizeDelta(delta)).toBe(
+      'Hoods move 2 mm longer, 2 mm higher, and 20 mm narrower; drops sit 2 mm longer, 27 mm higher, and 31 mm narrower.',
+    );
+  });
+
+  it('registers both Terrel and Orbea Terra demos in READY_MADE_EXAMPLES', () => {
+    expect(READY_MADE_EXAMPLES.map((example) => example.id)).toEqual([
+      'terrel-stem-swap',
+      'orbea-terra-cockpit-swap',
+    ]);
   });
 });

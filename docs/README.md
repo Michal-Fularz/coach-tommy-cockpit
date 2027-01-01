@@ -13,6 +13,12 @@ This folder is the single source of truth for what we are building, why, in what
 5. [`05-visual-direction.md`](05-visual-direction.md) — light technical-blueprint design system: tokens, layout, blueprint stage, shape-coded markers, KPI strip, setup cards, controls, accessibility, Gemini adoption map, reference fleet notes and visual acceptance checklist.
 6. [`06-guided-entry-and-quiet-mode.md`](06-guided-entry-and-quiet-mode.md) — v1.0.1 UX refinement: clean entry screen, 4-step guided wizard (standard stems `50–110 mm` × `±6°/±17°`, spacer chips, Setup B swap modes, Gravel `70.5°` HTA default), full-width quiet compare view, and on-demand Advanced mode.
 
+## Demos
+
+Ready-made comparison scenarios documented with frame geometry, part provenance, and hand-verified deltas live under `docs/demos/`:
+
+- [`orbea-terra-2020.md`](demos/orbea-terra-2020.md) — ~2020 Orbea Terra (`71.0°` HTA, M/L frame table): stock Orbea OC1 All Road 420 + OC Stem RP10 90 mm `−8°` vs PRO Discover Aero Carbon 400 (`PRHA0584`) + OC Stem RP10 100 mm `−8°`.
+
 **Rule for implementing agents:** read `01`, `04` and `05` before touching code. All geometry math lives in `src/core/kinematics.ts`; React/SVG components are pure renderers of computed millimetre coordinates. Do not start Phase N+1 until the Phase N gate passes. Do not pull anything from `02-roadmap.md` beyond v1.0 into the v1.0 build.
 
 ## Source transcripts
@@ -55,4 +61,5 @@ These resolve the conflicts between the two transcripts and were confirmed in th
 - 2027-01-01 — merged [PR #1](https://github.com/Michal-Fularz/coach-tommy-cockpit/pull/1) into `main` (`2fa9143`, preserving `950a0cb` + `08758cb` and independent approvals from `agy`/`gemini-helium-high` and `vibe`/`mistral-5-0-nano`); verified [CI run 53138022630](https://github.com/Michal-Fularz/coach-tommy-cockpit/actions/runs/53138022630) and [Pages deploy run 53138022696](https://github.com/Michal-Fularz/coach-tommy-cockpit/actions/runs/53138022696) (`build_type: "workflow"`); verified live site `https://michal-fularz.github.io/coach-tommy-cockpit/` via `agent-browser` at 390×844 and 1440×900 (coming-soon gone, TC6 values/summary exact, share hash + malformed fallback, custom preset reload, JSON export/import round-trip, lazy About `hero.jpg`, zero console errors, zero external requests); closed `V1-032` and the v1.0 exit gate.
 - 2027-01-01 — implemented v1.0.1 UX refinement ([`06-guided-entry-and-quiet-mode.md`](06-guided-entry-and-quiet-mode.md)) via PR #2 (`8e9d23c`, deployed live): clean entry screen, 4-step guided wizard, standard stem matrix, reusable part pickers, full-width quiet compare mode, and on-demand Advanced mode.
 - 2027-01-01 — simplified blueprint stage and readouts ([`06 §4`](06-guided-entry-and-quiet-mode.md#4-blueprint--readout-simplification-v102-follow-up)): grid always on with grid-snapped `50/100 mm` scale bar, removed `Grid` and `Dimensions` toggles + floating callout boxes/arrows, removed duplicate desktop `DeltaSummaryBar`, and collapsed raw head-tube coordinates below the single Delta table.
-- Current state: v1.0 shipped & live with guided entry, quiet compare, and blueprint/readout cleanup; v1.1+ items remain parked in [`02-roadmap.md`](02-roadmap.md).
+- 2027-01-01 — added Orbea Terra (2020) bar & stem swap demo ([`docs/demos/orbea-terra-2020.md`](demos/orbea-terra-2020.md)) plus 4 verified catalog presets (`PRO Discover Aero Carbon 40`, `Orbea OC1 All Road 42`, `Orbea OC Stem RP10 90` / `100`) and a second ready-made example on `EntryScreen`.
+- Current state: v1.0 shipped & live with guided entry, quiet compare, blueprint/readout cleanup, and two ready-made demos (Propain Terrel CF M + Orbea Terra 2020); v1.1+ items remain parked in [`02-roadmap.md`](02-roadmap.md).
