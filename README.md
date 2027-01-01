@@ -1,24 +1,52 @@
 # Coach Tommy Cockpit
 
-![Coach Tommy Random comparing road and gravel drop handlebars with calipers in his sunlit workshop](assets/hero.jpg)
+![Coach Tommy Random comparing road and gravel drop handlebars with calipers in his sunlit workshop](public/assets/hero.jpg)
 
 A browser-first tool for comparing bicycle **handlebar + stem** setups — without bolting three stems on and off your steerer in your good wedding jacket.
 
 **Live site:** <https://michal-fularz.github.io/coach-tommy-cockpit/>  
 **Brand hub:** [Coach Tommy Random](https://github.com/Michal-Fularz/coach-tommy)
 
-> **Status:** Early scaffold. Geometry math, preset list, and action plan are on the workbench and coming next.
+> **Status (2026-12-28):** v1.0 implemented and verified locally — seeded Propain Terrel CF M stem swap, TC1–TC6 tests, three-view blueprint stage, controls, 18 source-linked presets, custom presets, JSON import/export, Markdown copy, share URL, About dialog and CI/Pages workflows. Pushing `main` deploys `dist/` to GitHub Pages; the live deploy check is the final step after commit/push.
 
-## Planned Features (v1)
+## What's in v1.0
 
-- **Up to 3 setups side-by-side** — compare two baseline bikes plus a proposed change.
-- **Presets or custom dimensions** — pick existing stems/handlebars or punch in your own specs and target changes.
-- **Technical delta table** — exact shifts for tops, hoods, and drops across setups.
-- **3 orthographic 2D planes** overlaid together (no photos or drawings in v1):
-  - **Side (Reach × Stack)** — head-tube angle, spacers, stem length/angle, bar reach & drop.
-  - **Front (Width × Height)** — tops/hoods/drops width, flare, rise/drop.
-  - **Top (Reach × Width)** — stem extension, sweep/reach, flare footprint.
+- **A/B by default + optional third setup** — one shared head-tube angle, anchored at the head-tube top; seeded with the Propain Terrel CF M 90/−6° vs 100/−17° stem swap and the Zipp Service Course 70 XPLR 420 bar.
+- **18 verified, source-linked presets** — 12 handlebars (hood C-C, O-O and drop-end conventions), 4 stems and 2 integrated cockpits, each with source URL, year/SKU, verification date and notes for unmodelled or unpublished fields. Custom bar/stem presets save to `localStorage`.
+- **Light technical-blueprint stage** — warm paper + white drafting sheet, mm grid, axes, scale bars, shape/dash-coded setup overlays, collision-nudged labels and delta callouts, marker readouts, display toggles (`Grid` / `Dimensions` / `Labels`), `Fit all`, `Zoom to cockpit`, drag/pinch pan.
+- **KPI strip, setup cards & delta table** — signed 0.1 mm hood shifts with direction words (`B vs A`, optional `C vs A`), per-setup summaries, exact 0.1 mm shifts for clamp/tops/hoods/drops, derived widths and a plain-English takeaway.
+- **3 orthographic 2D planes** overlaid together:
+  - **Side (Reach × Stack)** — head-tube angle, dust cap, spacers, stem length/angle, bar reach & drop.
+  - **Top (Reach × Width)** — stem reach, swept tops, shoulders, hoods and flared drop footprint, mirrored left/right.
+  - **Front (Rider POV, Width × Height)** — rise, hoods width, drop width/height, mirrored left/right.
+- **Sharing & data** — shareable URL hash, Copy A→B / Swap A↔B / Reset, Copy Markdown delta table, JSON export/import with validation, `localStorage` user presets with in-memory fallback.
+- **Scope guardrails** — cockpit-only, shared HTA; full-bike silhouette, frame tab, bike library and BB alignment stay in v2.0. Dark Lumi/Gemini theme rejected; light blueprint with Coach Tommy tokens.
+
+## Development
+
+Requires Node 22 LTS or newer.
+
+```bash
+npm ci
+npm run dev          # http://localhost:5173/coach-tommy-cockpit/
+npm run typecheck
+npm run check:purity # core stays React/DOM-free; trig lives only in src/core/kinematics.ts
+npm test             # Vitest: TC1–TC6, edge cases, reducer, storage, helpers
+npm run build
+npm run preview      # http://localhost:4173/coach-tommy-cockpit/
+```
+
+CI runs typecheck, purity check, tests and build on PRs/pushes; the deploy workflow builds `dist/` and publishes it to GitHub Pages.
+
+## Founding Docs
+
+- [`docs/README.md`](docs/README.md) — reading order, locked decisions and traceability
+- [`docs/01-product-vision.md`](docs/01-product-vision.md) — problem, wedge, v1.0 scope, non-goals, success criteria
+- [`docs/02-roadmap.md`](docs/02-roadmap.md) — release-by-release checklist (v1.0 → v2.0), icebox, data governance
+- [`docs/03-implementation-plan.md`](docs/03-implementation-plan.md) — stack, contracts, phased build plan and gates
+- [`docs/04-kinematics-and-verification-spec.md`](docs/04-kinematics-and-verification-spec.md) — coordinate frame, formulas, 3-mode width normalization, render contract, ground-truth tests
+- [`docs/05-visual-direction.md`](docs/05-visual-direction.md) — light technical-blueprint design system, tokens, stage interactions, reference analysis and visual acceptance checklist
 
 ## For Agents & Contributors
 
-See [`AGENTS.md`](AGENTS.md) for where to find the canonical Coach Tommy persona, CSS tokens, prompt logs, and repository rules.
+See [`AGENTS.md`](AGENTS.md) for where to find the canonical Coach Tommy persona, CSS tokens, prompt logs, and repository rules. Open-source under the [MIT License](LICENSE).
