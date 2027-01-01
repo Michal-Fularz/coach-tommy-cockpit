@@ -47,17 +47,35 @@ Shared headset assumptions (nominal, identical in Setup A and Setup B so headset
 - **Spacers:** `10 mm`
 - **Stem clamp stack:** `40 mm` *(nominal; Orbea does not publish rear steerer-clamp stack height for OC RP10)*
 
-### Setup A — Current (Stock ~2020 Orbea Terra)
-- **Stem:** **Orbea OC Stem RP10 90** (`90 mm`, `−8°`, `40 mm` nominal clamp stack)  
-  - Source: <https://www.orbea.com/en-pl/oc-stem-rp10> (`verified 2027-01-01`; `31.8 mm` bar clamp, `1-1/8"` steerer, alloy, ICR-ready).
-- **Handlebar:** **Orbea OC1 All Road 42** (`420 mm` Hood C-C, `80 mm` reach, `125 mm` drop, `0 mm` rise, `12°` flare, `0°` backsweep)  
-  - Source: <https://www.gravelcyclist.com/bicycle-tech/orbea-releases-the-2020-terra-gravel-bike-with-shimano-grx-new-paint-and-more/> (`verified 2027-01-01`; 6061 alloy, `31.8 mm` clamp; rise and backsweep not published, modelled `0`).
+### Handlebar Parameters (Side-by-Side)
 
-### Setup B — New (Upgraded Carbon Gravel Cockpit)
-- **Stem:** **Orbea OC Stem RP10 100** (`100 mm`, `−8°`, `40 mm` nominal clamp stack)  
-  - Source: <https://www.orbea.com/en-pl/oc-stem-rp10> (`verified 2027-01-01`).
-- **Handlebar:** **PRO Discover Aero Carbon 40** (`PRHA0584`, `400 mm` Hood C-C, `72 mm` reach, `100 mm` drop, `0 mm` rise, `12°` flare, `0°` backsweep)  
-  - Source: <https://www.pro-bikegear.com/products/pro-discover-aero-carbon-handlebar> (`verified 2027-01-01`; UD T700 carbon + Dyneema, `31.8 mm` clamp; `4°` forward sweep on tops is not modelled in v1 kinematics and is noted in catalog metadata).
+| Parameter | Setup A — Orbea OC1 All Road 42 | Setup B — PRO Discover Aero Carbon 40 |
+|---|---|---|
+| **Preset ID** | `orbea-oc1-all-road-42` | `pro-discover-aero-carbon-40` |
+| **Model / SKU** | 2020 Orbea Terra stock (420 mm) | `PRHA0584` (400 mm) |
+| **Width** | `420 mm` | `400 mm` |
+| **Width convention** | `hood-cc` (centre-to-centre at hoods) | `hood-cc` (centre-to-centre at hoods) |
+| **Reach** | `80 mm` | `72 mm` |
+| **Drop** | `125 mm` | `100 mm` (compact) |
+| **Flare** | `12°` | `12°` |
+| **Rise** | `0 mm` *(not published — nominal)* | `0 mm` *(aero top downslope not modelled — nominal)* |
+| **Backsweep** | `0°` *(not published — nominal)* | `0°` *(official `4°` forward sweep not modelled in v1)* |
+| **Clamp / Material** | `31.8 mm` · 6061 alloy | `31.8 mm` · UD T700 carbon + Dyneema |
+| **Last verified** | `2027-01-01` | `2027-01-01` |
+| **Source** | [Gravel Cyclist — 2020 Orbea Terra specs](https://www.gravelcyclist.com/bicycle-tech/orbea-releases-the-2020-terra-gravel-bike-with-shimano-grx-new-paint-and-more/) | [PRO Bikegear — Discover Aero Carbon](https://www.pro-bikegear.com/products/pro-discover-aero-carbon-handlebar) |
+
+### Stem Parameters (Side-by-Side)
+
+| Parameter | Setup A — Orbea OC Stem RP10 90 | Setup B — Orbea OC Stem RP10 100 |
+|---|---|---|
+| **Preset ID** | `orbea-oc-stem-rp10-90` | `orbea-oc-stem-rp10-100` |
+| **Model / SKU** | `ST-RP10 −8° × 90 mm` | `ST-RP10 −8° × 100 mm` |
+| **Length** | `90 mm` | `100 mm` |
+| **Angle** | `−8°` | `−8°` |
+| **Clamp stack** | `40 mm` *(unpublished — nominal)* | `40 mm` *(unpublished — nominal)* |
+| **Clamp / Steerer / Material** | `31.8 mm` · `1-1/8"` · alloy (ICR-ready) | `31.8 mm` · `1-1/8"` · alloy (ICR-ready) |
+| **Last verified** | `2027-01-01` | `2027-01-01` |
+| **Source** | [Orbea — OC Stem RP10](https://www.orbea.com/en-pl/oc-stem-rp10) | [Orbea — OC Stem RP10](https://www.orbea.com/en-pl/oc-stem-rp10) |
 
 ---
 
