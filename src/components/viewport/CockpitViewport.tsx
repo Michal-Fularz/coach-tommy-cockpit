@@ -34,10 +34,10 @@ export interface StageComparison {
 }
 
 export interface CockpitViewportProps {
-  htaDeg: number;
   setups: CockpitSetup[];
   kinematics: SetupKinematics[];
   comparisons: StageComparison[];
+  isBbAligned?: boolean;
   compactFooter?: ReactNode;
   className?: string;
 }
@@ -68,10 +68,10 @@ const INITIAL_SIZES: Record<ViewKey, Size> = {
 };
 
 export function CockpitViewport({
-  htaDeg,
   setups,
   kinematics,
   comparisons,
+  isBbAligned = false,
   compactFooter,
   className,
 }: CockpitViewportProps) {
@@ -120,20 +120,20 @@ export function CockpitViewport({
 
   const fitTransforms = useMemo<Record<ViewKey, ViewTransform>>(
     () => ({
-      side: computeTransformForMode('side', setupInputs, htaDeg, 'fit', aspectSide),
-      top: computeTransformForMode('top', setupInputs, htaDeg, 'fit', aspectTop),
-      front: computeTransformForMode('front', setupInputs, htaDeg, 'fit', aspectFront),
+      side: computeTransformForMode('side', setupInputs, 'fit', aspectSide),
+      top: computeTransformForMode('top', setupInputs, 'fit', aspectTop),
+      front: computeTransformForMode('front', setupInputs, 'fit', aspectFront),
     }),
-    [setupInputs, htaDeg, aspectSide, aspectTop, aspectFront],
+    [setupInputs, aspectSide, aspectTop, aspectFront],
   );
 
   const cockpitTransforms = useMemo<Record<ViewKey, ViewTransform>>(
     () => ({
-      side: computeTransformForMode('side', setupInputs, htaDeg, 'cockpit', aspectSide),
-      top: computeTransformForMode('top', setupInputs, htaDeg, 'cockpit', aspectTop),
-      front: computeTransformForMode('front', setupInputs, htaDeg, 'cockpit', aspectFront),
+      side: computeTransformForMode('side', setupInputs, 'cockpit', aspectSide),
+      top: computeTransformForMode('top', setupInputs, 'cockpit', aspectTop),
+      front: computeTransformForMode('front', setupInputs, 'cockpit', aspectFront),
     }),
-    [setupInputs, htaDeg, aspectSide, aspectTop, aspectFront],
+    [setupInputs, aspectSide, aspectTop, aspectFront],
   );
 
   const baseTransforms = mode === 'cockpit' ? cockpitTransforms : fitTransforms;
@@ -382,10 +382,10 @@ export function CockpitViewport({
         >
           <ViewComponent
             setups={viewSetups}
-            htaDeg={htaDeg}
             viewBox={viewBox}
             pxPerMm={pxPerMm}
             display={display}
+            isBbAligned={isBbAligned}
           />
         </div>
       </div>
@@ -419,7 +419,7 @@ export function CockpitViewport({
       >
         <div className="px-2 pt-2">{controls}</div>
         <div className="px-3 py-1">
-          <ViewportLegend compact setups={setups} />
+          <ViewportLegend compact setups={setups} isBbAligned={isBbAligned} />
         </div>
         {renderView(activeView, false, 'min-h-0 flex-1 px-2 pb-1')}
         {compactFooter ? (
@@ -439,7 +439,7 @@ export function CockpitViewport({
       </div>
       <div className="px-3 py-2">
         <div className="mb-2 flex justify-start">
-          <ViewportLegend compact={false} setups={setups} />
+          <ViewportLegend compact={false} setups={setups} isBbAligned={isBbAligned} />
         </div>
         <div className="grid h-[480px] grid-cols-[1.08fr_1fr] gap-3">
           <div className="min-h-0">{renderView('side', true, 'h-full')}</div>

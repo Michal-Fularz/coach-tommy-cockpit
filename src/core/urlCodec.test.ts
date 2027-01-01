@@ -145,6 +145,81 @@ describe('encodeState / decodeHash', () => {
     expect(decoded.setups[2]?.bar.widthMode).toBe('oo');
     expect(decoded.setups[2]?.bar.widthMm).toBe(440);
   });
+
+  it('encodes and round-trips two-bike #v=2 URLs including commas in bike names', () => {
+    const base = createDefaultScenario();
+    const state: ComparisonState = {
+      version: 1,
+      htaDeg: 70.5,
+      setups: [
+        base.setups[0]!,
+        base.setups[1]!,
+        {
+          id: 'C',
+          label: 'Fuji, Jari 56',
+          stem: { lengthMm: 100, angleDeg: -6, spacersMm: 10, dustCapMm: 10, clampStackMm: 40 },
+          bar: {
+            widthMm: 380,
+            widthMode: 'hood-cc',
+            reachMm: 75,
+            dropMm: 128,
+            riseMm: 0,
+            flareDeg: 0,
+            backsweepDeg: 0,
+          },
+        },
+      ],
+      frames: {
+        bike1: { name: 'Terrel CF, Size M', stackMm: 583, reachMm: 405 },
+        bike2: { name: 'Fuji, Jari 56', stackMm: 592, reachMm: 379, htaDeg: 72 },
+      },
+    };
+
+    const encoded = encodeState(state);
+    expect(encoded.startsWith('#v=2&f1=583,405,70.5&f2=592,379,72&')).toBe(true);
+    expect(encoded).toContain('n1=Terrel%20CF%2C%20Size%20M');
+    expect(encoded).toContain('n2=Fuji%2C%20Jari%2056');
+    expect(encoded).not.toContain('&hta=');
+
+    const decoded = roundTrip(state);
+    expect(decoded).toEqual(stripBarNames(state));
+    expect(decoded.version).toBe(1);
+    expect(decoded.htaDeg).toBe(70.5);
+    expect(decoded.frames).toEqual(state.frames);
+    expect(decoded.setups[2]?.label).toBe('Fuji, Jari 56');
+  });
+
+  it('defaults Setup C label to Bike 2 when #v=2 omits n2', () => {
+    const base = createDefaultScenario();
+    const state: ComparisonState = {
+      version: 1,
+      htaDeg: 70.5,
+      setups: [base.setups[0]!, base.setups[1]!, { ...createGenericSetup('C'), label: 'Bike 2' }],
+      frames: {
+        bike1: { stackMm: 583, reachMm: 405 },
+        bike2: { stackMm: 592, reachMm: 379, htaDeg: 72 },
+      },
+    };
+    const encoded = encodeState(state);
+    expect(encoded).not.toContain('n1=');
+    expect(encoded).not.toContain('n2=');
+    const decoded = roundTrip(state);
+    expect(decoded.frames?.bike1.name).toBeUndefined();
+    expect(decoded.frames?.bike2.name).toBeUndefined();
+    expect(decoded.setups[2]?.label).toBe('Bike 2');
+  });
+
+  it('throws if encodeState receives frames without 3 setups', () => {
+    const base = createDefaultScenario();
+    const invalid: ComparisonState = {
+      ...base,
+      frames: {
+        bike1: { stackMm: 583, reachMm: 405 },
+        bike2: { stackMm: 592, reachMm: 379, htaDeg: 72 },
+      },
+    };
+    expect(() => encodeState(invalid)).toThrow(/frames without 3 setups/i);
+  });
 });
 
 describe('decodeHash strict validation', () => {
@@ -153,7 +228,16 @@ describe('decodeHash strict validation', () => {
     ['empty string', ''],
     ['hash only', '#'],
     ['missing version', `#hta=70.5&a=${DEFAULT_TOKEN}&b=${DEFAULT_B_TOKEN}`],
-    ['unknown version', `#v=2&hta=70.5&a=${DEFAULT_TOKEN}&b=${DEFAULT_B_TOKEN}`],
+    ['unknown version', `#v=3&hta=70.5&a=${DEFAULT_TOKEN}&b=${DEFAULT_B_TOKEN}`],
+    ['v2 with disallowed hta key', `#v=2&hta=70.5&a=${DEFAULT_TOKEN}&b=${DEFAULT_B_TOKEN}`],
+    ['v1 with disallowed f1 key', `#v=1&hta=70.5&f1=583,405,70.5&a=${DEFAULT_TOKEN}&b=${DEFAULT_B_TOKEN}`],
+    ['v2 missing f2', `#v=2&f1=583,405,70.5&a=${DEFAULT_TOKEN}&b=${DEFAULT_B_TOKEN}&c=${DEFAULT_TOKEN}`],
+    ['v2 missing setup c', `#v=2&f1=583,405,70.5&f2=592,379,72&a=${DEFAULT_TOKEN}&b=${DEFAULT_B_TOKEN}`],
+    ['v2 frame wrong token count', `#v=2&f1=583,405&f2=592,379,72&a=${DEFAULT_TOKEN}&b=${DEFAULT_B_TOKEN}&c=${DEFAULT_TOKEN}`],
+    ['v2 frame stack out of range', `#v=2&f1=900,405,70.5&f2=592,379,72&a=${DEFAULT_TOKEN}&b=${DEFAULT_B_TOKEN}&c=${DEFAULT_TOKEN}`],
+    ['v2 frame reach out of range', `#v=2&f1=583,100,70.5&f2=592,379,72&a=${DEFAULT_TOKEN}&b=${DEFAULT_B_TOKEN}&c=${DEFAULT_TOKEN}`],
+    ['v2 frame hta out of range', `#v=2&f1=583,405,70.5&f2=592,379,82&a=${DEFAULT_TOKEN}&b=${DEFAULT_B_TOKEN}&c=${DEFAULT_TOKEN}`],
+    ['v2 name over 40 chars', `#v=2&f1=583,405,70.5&f2=592,379,72&n1=${'x'.repeat(41)}&a=${DEFAULT_TOKEN}&b=${DEFAULT_B_TOKEN}&c=${DEFAULT_TOKEN}`],
     ['old version', `#v=0&hta=70.5&a=${DEFAULT_TOKEN}&b=${DEFAULT_B_TOKEN}`],
     ['missing hta', `#v=1&a=${DEFAULT_TOKEN}&b=${DEFAULT_B_TOKEN}`],
     ['missing setup b', `#v=1&hta=70.5&a=${DEFAULT_TOKEN}`],

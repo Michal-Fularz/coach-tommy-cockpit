@@ -15,13 +15,13 @@ All shared brand canon lives in the central hub repo [`coach-tommy`](https://git
 
 Live at <https://michal-fularz.github.io/coach-tommy-cockpit/> (deployed from `main` via GitHub Actions Pages workflow).
 
-- Compare **up to 3 cockpit setups** (A/B by default + optional C) on one shared head-tube angle.
-- Pick from 18 source-linked catalog presets or enter custom **stem + handlebar** dimensions; save custom presets locally.
-- Output a **light technical-blueprint stage** with **KPI strip, setup cards, technical delta table** and **3 orthographic 2D planes** overlaid together (marker shapes + dash patterns + Coach Tommy tokens; grid/dimension/label toggles, `Fit` / `Zoom to cockpit`):
+- Compare **up to 3 cockpit setups**: single-bike `A` vs `B` on one shared head-tube angle by default, plus optional **2nd bike comparison (`Setup C`)** aligned at the **bottom bracket** using each bike's Frame Stack, Frame Reach, and HTA on cockpit-only charts (legacy `#v=1` 3-setup same-bike URLs continue decoding cleanly).
+- Pick from **22 source-linked cockpit presets** (14 handlebars, 6 stems, 2 integrated cockpits) and **3 verified bike frame presets** (Propain Terrel CF M, 2020 Fuji Jari Carbon 1.1 56, 2023 Accent Cyclone Disc L — frame geometry only) or enter custom dimensions; save custom bar/stem presets locally.
+- Output a **light technical-blueprint stage** with **KPI strip, setup cards, technical delta table** (`B vs A`, expanding to `A vs B vs C` when Setup C is active) and **3 orthographic 2D planes** overlaid together (marker shapes + dash patterns + Coach Tommy tokens; `Labels` toggle, `Fit` / `Zoom to cockpit`):
   - **Side (Reach × Stack):** steerer/head-tube angle, dust cap, spacers, stem length & angle, bar reach & drop.
   - **Front (Rider POV, Width × Height):** tops/hoods/drops width, flare, rise/drop.
   - **Top (Reach × Width):** stem reach, bar reach/sweep, flare footprint.
-- Seeded default: Propain Terrel CF M stem swap (70.5° HTA, 90/−6 vs 100/−17, Zipp Service Course 70 XPLR 420). Full-bike silhouette/frame tab/BB alignment are v2.0; dark Gemini/Lumi theme is rejected.
+- Seeded default: Propain Terrel CF M stem swap (70.5° HTA, 90/−6 vs 100/−17, Zipp Service Course 70 XPLR 420) plus Orbea Terra (2020) ready-made example. Full-bike silhouette (`V2-009`) and `Ground + Rear Axle` alignment stay in v2.0; dark Gemini/Lumi theme is rejected.
 - No photos or freehand drawings in v1 — pure parametric geometry.
 
 ## Repo Layout
@@ -31,7 +31,7 @@ Live at <https://michal-fularz.github.io/coach-tommy-cockpit/> (deployed from `m
 - `public/assets/hero.jpg` — `1200px` web hero banner (lazy-loaded in About; self-contained copy, never hotlink across repos).
 - `public/assets/icon.jpg` — `256x256` square favicon/avatar (header + favicon).
 - `src/core/` — pure TS types, kinematics (`kinematics.ts` owns all trig), summary, URL codec, Markdown formatter, validation; no React/DOM.
-- `src/data/` — seeded default scenario, standard stem matrix (`standardStems.ts`), 18 curated presets with provenance, storage + JSON export/import.
+- `src/data/` — seeded default scenario + ready-made demos, standard stem matrix (`standardStems.ts`), 22 curated cockpit presets (`presets.ts`) and 3 verified bike frame presets (`bikePresets.ts`) with provenance, storage + JSON v1/v2 export/import.
 - `src/state/` — pure comparison reducer and derived selectors.
 - `src/components/` — onboarding (`EntryScreen`, `SetupWizard`), viewport (blueprint stage, SVG views, helpers), controls (`PartPickers`, `SelectedSetupsBar`, `SetupEditor`), readout and layout components.
 - `src/hooks/` — `useUrlSync` (robust share hash) and `useMediaQuery`.
@@ -46,6 +46,6 @@ Live at <https://michal-fularz.github.io/coach-tommy-cockpit/> (deployed from `m
 - Run `npm run check:purity` alongside typecheck/tests before shipping: `src/core` stays React/DOM-free and no trigonometry lives outside `src/core/kinematics.ts`.
 - Never use spaces in filenames or folders (kebab-case only).
 - Keep this repo self-contained: copy resized web assets into `public/assets/` rather than hotlinking from `coach-tommy`. No external fonts, scripts or runtime network calls.
-- Catalog entries require provenance (`sourceUrl`, `modelYearOrSku`, `lastVerified`, `measureMethod`); never invent missing specs — use an explicit nominal note or omit the candidate (Accent Cyclone is omitted because its stem angle is unpublished).
+- Catalog entries require provenance (`sourceUrl`, `modelYearOrSku`, `lastVerified`, plus `measureMethod` for handlebar/cockpit entries or `sourceNote` for frame-only bike presets); never invent missing specs — use an explicit nominal note or omit the candidate (Accent Cyclone integrated cockpit is omitted because its stem angle is unpublished, while its verified frame geometry is included as a frame-only preset).
 - Never mention third-party individuals or clinics in public Tommy copy or prompts.
 - Keep it browser-first and zero-bloat — no accounts, backends, or cloud lock-in.

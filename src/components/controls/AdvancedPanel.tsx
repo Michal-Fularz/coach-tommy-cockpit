@@ -46,7 +46,7 @@ export function AdvancedPanel({
   return (
     <CollapsibleSection
       title="Advanced"
-      subtitle="Dust cap, clamp stack, third setup"
+      subtitle="Dust cap, clamp stack, 2nd bike"
       defaultOpen={defaultOpen}
     >
       {children}

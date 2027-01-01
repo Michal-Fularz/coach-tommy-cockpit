@@ -1,10 +1,16 @@
-import { isValidComparisonState, isValidUserPreset, isIsoTimestamp } from '../core/validation';
-import type { ComparisonState, ExportBundleV1, UserPreset } from '../core/types';
+import {
+  cloneBikeFrames,
+  isValidComparisonState,
+  isValidUserPreset,
+  isIsoTimestamp,
+} from '../core/validation';
+import type { ComparisonState, ExportBundle, UserPreset } from '../core/types';
 
 export const USER_PRESETS_KEY = 'cockpit-comparator:v1:user-presets';
 export const SAVED_COMPARISONS_KEY = 'cockpit-comparator:v1:saved-comparisons';
 export const EXPORT_SCHEMA = 'coach-tommy-cockpit/export';
 export const EXPORT_VERSION = 1;
+export const EXPORT_VERSION_V2 = 2;
 
 export interface StorageLike {
   getItem(key: string): string | null;
@@ -191,6 +197,7 @@ function cloneComparison(state: ComparisonState): ComparisonState {
       bar: { ...setup.bar },
       ...(setup.integratedPresetId ? { integratedPresetId: setup.integratedPresetId } : {}),
     })),
+    ...(state.frames ? { frames: cloneBikeFrames(state.frames) } : {}),
   };
 }
 
@@ -198,10 +205,11 @@ export function createExportBundle(
   state: ComparisonState,
   userPresets: UserPreset[],
   now: Date = new Date(),
-): ExportBundleV1 {
+): ExportBundle {
+  const version = state.frames ? EXPORT_VERSION_V2 : EXPORT_VERSION;
   return {
     schema: EXPORT_SCHEMA,
-    version: EXPORT_VERSION,
+    version,
     exportedAt: now.toISOString(),
     comparison: cloneComparison(state),
     userPresets: userPresets.map(cloneUserPreset),
@@ -212,7 +220,7 @@ export function exportFilename(now: Date = new Date()): string {
   return `coach-tommy-cockpit-${now.toISOString().slice(0, 10)}.json`;
 }
 
-export function serializeExportBundle(bundle: ExportBundleV1): string {
+export function serializeExportBundle(bundle: ExportBundle): string {
   return JSON.stringify(bundle, null, 2);
 }
 
@@ -239,7 +247,7 @@ export function validateImportBundle(value: unknown): ImportValidationResult {
   if (value.schema !== EXPORT_SCHEMA) {
     return fail("That file isn't a Coach Tommy Cockpit export (schema mismatch).");
   }
-  if (value.version !== EXPORT_VERSION) {
+  if (value.version !== EXPORT_VERSION && value.version !== EXPORT_VERSION_V2) {
     return fail(`Unsupported export version: ${String(value.version)}.`);
   }
   if (!isIsoTimestamp(value.exportedAt)) {

@@ -1,18 +1,27 @@
-import { computeDelta, computeSetup } from '../core/kinematics';
+import { computeComparisonKinematics, computeDelta } from '../core/kinematics';
 import { summarizeDelta } from '../core/summary';
 import { RANGES } from '../core/types';
-import { isValidComparisonState } from '../core/validation';
+import {
+  cloneBikeFrames,
+  isValidComparisonState,
+  MAX_BIKE_NAME_LENGTH,
+} from '../core/validation';
 import type {
   BarGeometry,
   BarNumericField,
+  BikeFrames,
   CockpitSetup,
   ComparisonState,
   DeltaResult,
+  HandlebarSpec,
   NumericRange,
+  PrimaryBikeFrame,
+  SecondaryBikeFrame,
   SetupId,
   SetupKinematics,
   StemField,
   StemFitGeometry,
+  StemSpec,
   WidthMode,
 } from '../core/types';
 import { createDefaultScenario, SETUP_VISUALS } from '../data/defaultScenario';
@@ -39,6 +48,27 @@ export interface ApplyCockpitPresetAction {
   name?: string;
 }
 
+export interface EnableSecondBikeAction {
+  type: 'ENABLE_SECOND_BIKE';
+  bike1: PrimaryBikeFrame & { htaDeg: number };
+  bike2: SecondaryBikeFrame;
+  setupC?: {
+    stem: StemSpec;
+    bar: HandlebarSpec;
+    integratedPresetId?: string;
+  };
+}
+
+export interface UpdateBike1FrameAction {
+  type: 'UPDATE_BIKE1_FRAME';
+  frame: PrimaryBikeFrame & { htaDeg: number };
+}
+
+export interface UpdateBike2FrameAction {
+  type: 'UPDATE_BIKE2_FRAME';
+  frame: SecondaryBikeFrame;
+}
+
 export type ComparisonAction =
   | { type: 'SET_HTA'; value: number }
   | { type: 'SET_WIDTH_MODE'; setupId: SetupId; mode: WidthMode }
@@ -51,6 +81,10 @@ export type ComparisonAction =
   | { type: 'SWAP_A_B' }
   | { type: 'ADD_THIRD_SETUP' }
   | { type: 'REMOVE_THIRD_SETUP' }
+  | EnableSecondBikeAction
+  | UpdateBike1FrameAction
+  | UpdateBike2FrameAction
+  | { type: 'REMOVE_SECOND_BIKE' }
   | { type: 'RESET_DEFAULT' }
   | { type: 'LOAD_STATE'; state: ComparisonState };
 
@@ -82,11 +116,19 @@ function cloneSetup(setup: CockpitSetup): CockpitSetup {
   };
 }
 
+function sanitizeBikeName(name: string | undefined): string | undefined {
+  if (name === undefined) return undefined;
+  const trimmed = name.trim();
+  if (trimmed.length === 0) return undefined;
+  return trimmed.slice(0, MAX_BIKE_NAME_LENGTH);
+}
+
 function cloneState(state: ComparisonState): ComparisonState {
   return {
     version: 1,
     htaDeg: state.htaDeg,
     setups: state.setups.map(cloneSetup),
+    ...(state.frames ? { frames: cloneBikeFrames(state.frames) } : {}),
   };
 }
 
@@ -269,8 +311,119 @@ export function comparisonReducer(
       return { ...state, setups: [...state.setups, setupC] };
     }
     case 'REMOVE_THIRD_SETUP': {
-      if (state.setups.length <= 2) return state;
-      return { ...state, setups: state.setups.slice(0, 2) };
+      if (state.setups.length <= 2 && !state.frames) return state;
+      const { frames: _frames, ...rest } = state;
+      void _frames;
+      return { ...rest, setups: state.setups.slice(0, 2) };
+    }
+    case 'ENABLE_SECOND_BIKE': {
+      const bike1Stack = clampValue(action.bike1.stackMm, RANGES.frame.stackMm);
+      const bike1Reach = clampValue(action.bike1.reachMm, RANGES.frame.reachMm);
+      const bike1Hta = clampValue(action.bike1.htaDeg, RANGES.htaDeg);
+      const bike2Stack = clampValue(action.bike2.stackMm, RANGES.frame.stackMm);
+      const bike2Reach = clampValue(action.bike2.reachMm, RANGES.frame.reachMm);
+      const bike2Hta = clampValue(action.bike2.htaDeg, RANGES.htaDeg);
+      if (
+        bike1Stack === null ||
+        bike1Reach === null ||
+        bike1Hta === null ||
+        bike2Stack === null ||
+        bike2Reach === null ||
+        bike2Hta === null
+      ) {
+        return state;
+      }
+
+      const bike1Name = sanitizeBikeName(action.bike1.name);
+      const bike2Name = sanitizeBikeName(action.bike2.name);
+      const existingC = state.setups.find((setup) => setup.id === 'C');
+      const fallbackSetup = state.setups.find((setup) => setup.id === 'B') ?? state.setups[1];
+      if (!existingC && !fallbackSetup && !action.setupC) return state;
+
+      const sourceC = action.setupC ?? existingC ?? fallbackSetup;
+      if (!sourceC) return state;
+
+      const setupC: CockpitSetup = {
+        id: 'C',
+        label: bike2Name ?? 'Bike 2',
+        stem: { ...sourceC.stem },
+        bar: { ...sourceC.bar },
+        ...(sourceC.integratedPresetId
+          ? { integratedPresetId: sourceC.integratedPresetId }
+          : {}),
+      };
+
+      const nextSetups = [...state.setups.slice(0, 2), setupC];
+      const frames: BikeFrames = {
+        bike1: {
+          ...(bike1Name ? { name: bike1Name } : {}),
+          stackMm: bike1Stack,
+          reachMm: bike1Reach,
+        },
+        bike2: {
+          ...(bike2Name ? { name: bike2Name } : {}),
+          stackMm: bike2Stack,
+          reachMm: bike2Reach,
+          htaDeg: bike2Hta,
+        },
+      };
+
+      return {
+        version: 1,
+        htaDeg: bike1Hta,
+        setups: nextSetups,
+        frames,
+      };
+    }
+    case 'UPDATE_BIKE1_FRAME': {
+      if (!state.frames) return state;
+      const stackMm = clampValue(action.frame.stackMm, RANGES.frame.stackMm);
+      const reachMm = clampValue(action.frame.reachMm, RANGES.frame.reachMm);
+      const htaDeg = clampValue(action.frame.htaDeg, RANGES.htaDeg);
+      if (stackMm === null || reachMm === null || htaDeg === null) return state;
+      const name = sanitizeBikeName(action.frame.name);
+      return {
+        ...state,
+        htaDeg,
+        frames: {
+          bike1: {
+            ...(name ? { name } : {}),
+            stackMm,
+            reachMm,
+          },
+          bike2: { ...state.frames.bike2 },
+        },
+      };
+    }
+    case 'UPDATE_BIKE2_FRAME': {
+      if (!state.frames) return state;
+      const stackMm = clampValue(action.frame.stackMm, RANGES.frame.stackMm);
+      const reachMm = clampValue(action.frame.reachMm, RANGES.frame.reachMm);
+      const htaDeg = clampValue(action.frame.htaDeg, RANGES.htaDeg);
+      if (stackMm === null || reachMm === null || htaDeg === null) return state;
+      const name = sanitizeBikeName(action.frame.name);
+      const label = name ?? 'Bike 2';
+      return {
+        ...state,
+        setups: state.setups.map((setup) =>
+          setup.id === 'C' ? { ...setup, label } : setup,
+        ),
+        frames: {
+          bike1: { ...state.frames.bike1 },
+          bike2: {
+            ...(name ? { name } : {}),
+            stackMm,
+            reachMm,
+            htaDeg,
+          },
+        },
+      };
+    }
+    case 'REMOVE_SECOND_BIKE': {
+      if (!state.frames && state.setups.length <= 2) return state;
+      const { frames: _frames, ...rest } = state;
+      void _frames;
+      return { ...rest, setups: state.setups.slice(0, 2) };
     }
     case 'RESET_DEFAULT':
       return createDefaultScenario();
@@ -288,7 +441,7 @@ export function getSetupById(state: ComparisonState, id: SetupId): CockpitSetup 
 }
 
 export function deriveComparison(state: ComparisonState): DerivedComparisonData {
-  const kinematics = state.setups.map((setup) => computeSetup(setup, state.htaDeg));
+  const kinematics = computeComparisonKinematics(state);
   const baseline = kinematics[0];
   const comparisons: DerivedComparison[] = [];
   if (baseline) {

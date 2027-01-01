@@ -1,14 +1,16 @@
-import { formatFixed } from '../../core/format';
-import type { CockpitSetup, Point3D, SetupKinematics } from '../../core/types';
+import { formatFixed, formatNumber } from '../../core/format';
+import type { BikeFrames, CockpitSetup, Point3D, SetupKinematics } from '../../core/types';
 import { SETUP_VISUALS } from '../../data/defaultScenario';
 import { markerPath } from '../viewport/svgHelpers';
 
 function CoordinateCard({
   setup,
   kinematics,
+  frameSummary,
 }: {
   setup: CockpitSetup;
   kinematics: SetupKinematics;
+  frameSummary?: string;
 }) {
   const visual = SETUP_VISUALS[setup.id];
   const points: Array<{ label: string; point: Point3D }> = [
@@ -49,6 +51,10 @@ function CoordinateCard({
         </div>
       </div>
 
+      {frameSummary && (
+        <p className="mt-1 text-[11px] text-muted tabular">{frameSummary}</p>
+      )}
+
       <div className="mt-2 overflow-x-auto">
         <table className="w-full text-xs tabular">
           <thead>
@@ -88,17 +94,34 @@ function CoordinateCard({
 export function SetupCards({
   setups,
   kinematics,
+  frames,
+  htaDeg,
 }: {
   setups: CockpitSetup[];
   kinematics: SetupKinematics[];
+  frames?: BikeFrames;
+  htaDeg?: number;
 }) {
   return (
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
       {setups.map((setup, index) => {
         const setupKinematics = kinematics[index];
         if (!setupKinematics) return null;
+        let frameSummary: string | undefined;
+        if (frames) {
+          if (setup.id === 'C') {
+            frameSummary = `Frame: Stack ${formatNumber(frames.bike2.stackMm)} · Reach ${formatNumber(frames.bike2.reachMm)} mm · HTA ${formatNumber(frames.bike2.htaDeg, 1)}°`;
+          } else if (htaDeg !== undefined) {
+            frameSummary = `Frame: Stack ${formatNumber(frames.bike1.stackMm)} · Reach ${formatNumber(frames.bike1.reachMm)} mm · HTA ${formatNumber(htaDeg, 1)}°`;
+          }
+        }
         return (
-          <CoordinateCard key={setup.id} setup={setup} kinematics={setupKinematics} />
+          <CoordinateCard
+            key={setup.id}
+            setup={setup}
+            kinematics={setupKinematics}
+            frameSummary={frameSummary}
+          />
         );
       })}
     </div>

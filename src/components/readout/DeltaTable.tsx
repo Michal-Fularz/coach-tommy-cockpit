@@ -19,12 +19,21 @@ export function DeltaTable({
   setups,
   kinematics,
   comparisons,
+  isBbAligned = false,
 }: {
   setups: CockpitSetup[];
   kinematics: SetupKinematics[];
   comparisons: DerivedComparison[];
+  isBbAligned?: boolean;
 }) {
   if (comparisons.length === 0) return null;
+  const isThreeWay = comparisons.length > 1;
+  const subtitle = isThreeWay
+    ? isBbAligned
+      ? 'A vs B vs C · 0.1 mm · setup − A (BB-aligned)'
+      : 'A vs B vs C · 0.1 mm · setup − A'
+    : '0.1 mm · setup − A';
+
   return (
     <section
       aria-label="Delta table"
@@ -32,11 +41,15 @@ export function DeltaTable({
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border px-3 py-2">
         <h3 className="eyebrow text-muted">Delta table</h3>
-        <span className="text-[11px] text-muted">0.1 mm · setup − A</span>
+        <span className="text-[11px] text-muted">{subtitle}</span>
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[520px] border-collapse text-xs tabular">
+        <table
+          className={`w-full border-collapse text-xs tabular ${
+            isThreeWay ? 'min-w-[680px]' : 'min-w-[520px]'
+          }`}
+        >
           <thead>
             <tr>
               <th

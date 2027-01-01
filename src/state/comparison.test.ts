@@ -402,3 +402,111 @@ describe('deriveComparison selector', () => {
     );
   });
 });
+
+describe('two-bike BB-aligned reducer actions and invariants', () => {
+  it('ENABLE_SECOND_BIKE adds Setup C, sets frames, updates Bike 1 HTA, and derives TC7 deltas', () => {
+    const base = createDefaultScenario();
+    const enabled = apply(base, {
+      type: 'ENABLE_SECOND_BIKE',
+      bike1: { name: '  Propain Terrel CF (Size M)  ', stackMm: 583, reachMm: 405, htaDeg: 70.5 },
+      bike2: { name: '2020 Fuji Jari Carbon 1.1 (Size 56)', stackMm: 592, reachMm: 379, htaDeg: 72 },
+      setupC: {
+        stem: { lengthMm: 100, angleDeg: -6, spacersMm: 10, dustCapMm: 10, clampStackMm: 40 },
+        bar: {
+          name: 'PRO PLT Compact 38 (2021)',
+          widthMm: 380,
+          widthMode: 'hood-cc',
+          reachMm: 75,
+          dropMm: 128,
+          riseMm: 0,
+          flareDeg: 0,
+          backsweepDeg: 0,
+        },
+      },
+    });
+
+    expect(enabled.version).toBe(1);
+    expect(enabled.htaDeg).toBe(70.5);
+    expect(enabled.setups).toHaveLength(3);
+    expect(enabled.frames).toEqual({
+      bike1: { name: 'Propain Terrel CF (Size M)', stackMm: 583, reachMm: 405 },
+      bike2: { name: '2020 Fuji Jari Carbon 1.1 (Size 56)', stackMm: 592, reachMm: 379, htaDeg: 72 },
+    });
+    expect(requireSetup(enabled, 'C').label).toBe('2020 Fuji Jari Carbon 1.1 (Size 56)');
+
+    const derived = deriveComparison(enabled);
+    expect(derived.comparisons[0]?.delta.hoods.dx).toBeCloseTo(12.3915, 3);
+    expect(derived.comparisons[1]?.delta.hoods.dx).toBeCloseTo(-9.7069, 3);
+    expect(derived.comparisons[1]?.delta.hoods.dy).toBeCloseTo(9.1177, 3);
+  });
+
+  it('upgrades legacy same-bike Option C in-place when ENABLE_SECOND_BIKE omits setupC', () => {
+    let state = apply(createDefaultScenario(), { type: 'ADD_THIRD_SETUP' });
+    state = apply(state, { type: 'SET_STEM_FIELD', setupId: 'C', field: 'lengthMm', value: 120 });
+    const upgraded = apply(state, {
+      type: 'ENABLE_SECOND_BIKE',
+      bike1: { stackMm: 583, reachMm: 405, htaDeg: 70.5 },
+      bike2: { name: 'Road Bike', stackMm: 572, reachMm: 393, htaDeg: 73.5 },
+    });
+    expect(requireSetup(upgraded, 'C').stem.lengthMm).toBe(120);
+    expect(requireSetup(upgraded, 'C').label).toBe('Road Bike');
+    expect(upgraded.frames?.bike2.htaDeg).toBe(73.5);
+  });
+
+  it('UPDATE_BIKE1_FRAME and UPDATE_BIKE2_FRAME clamp values and keep Bike 1 HTA in sync', () => {
+    let state = apply(createDefaultScenario(), {
+      type: 'ENABLE_SECOND_BIKE',
+      bike1: { name: 'Terrel', stackMm: 583, reachMm: 405, htaDeg: 70.5 },
+      bike2: { name: 'Jari', stackMm: 592, reachMm: 379, htaDeg: 72 },
+    });
+
+    state = apply(state, {
+      type: 'UPDATE_BIKE1_FRAME',
+      frame: { name: 'Terrel Custom', stackMm: 999, reachMm: 100, htaDeg: 71.5 },
+    });
+    expect(state.htaDeg).toBe(71.5);
+    expect(state.frames?.bike1).toEqual({ name: 'Terrel Custom', stackMm: 700, reachMm: 300 });
+
+    state = apply(state, {
+      type: 'UPDATE_BIKE2_FRAME',
+      frame: { name: '', stackMm: 572, reachMm: 393, htaDeg: 73.5 },
+    });
+    expect(state.frames?.bike2).toEqual({ stackMm: 572, reachMm: 393, htaDeg: 73.5 });
+    expect(requireSetup(state, 'C').label).toBe('Bike 2');
+  });
+
+  it('REMOVE_SECOND_BIKE and REMOVE_THIRD_SETUP both clear frames and Setup C cleanly', () => {
+    const enabled = apply(createDefaultScenario(), {
+      type: 'ENABLE_SECOND_BIKE',
+      bike1: { stackMm: 583, reachMm: 405, htaDeg: 70.5 },
+      bike2: { stackMm: 592, reachMm: 379, htaDeg: 72 },
+    });
+
+    const removed = apply(enabled, { type: 'REMOVE_SECOND_BIKE' });
+    expect(removed.frames).toBeUndefined();
+    expect(removed.setups.map((s) => s.id)).toEqual(['A', 'B']);
+
+    const removedViaThird = apply(enabled, { type: 'REMOVE_THIRD_SETUP' });
+    expect(removedViaThird.frames).toBeUndefined();
+    expect(removedViaThird.setups.map((s) => s.id)).toEqual(['A', 'B']);
+  });
+
+  it('LOAD_STATE deep-clones frames and rejects frames with only 2 setups', () => {
+    const enabled = apply(createDefaultScenario(), {
+      type: 'ENABLE_SECOND_BIKE',
+      bike1: { name: 'Terrel', stackMm: 583, reachMm: 405, htaDeg: 70.5 },
+      bike2: { name: 'Jari', stackMm: 592, reachMm: 379, htaDeg: 72 },
+    });
+    const loaded = apply(createDefaultScenario(), { type: 'LOAD_STATE', state: enabled });
+    expect(loaded.frames).toEqual(enabled.frames);
+    expect(loaded.frames).not.toBe(enabled.frames);
+    expect(loaded.frames?.bike1).not.toBe(enabled.frames?.bike1);
+
+    const invalidTwoSetupFrames: ComparisonState = {
+      ...createDefaultScenario(),
+      frames: enabled.frames,
+    };
+    const base = createDefaultScenario();
+    expect(apply(base, { type: 'LOAD_STATE', state: invalidTwoSetupFrames })).toBe(base);
+  });
+});

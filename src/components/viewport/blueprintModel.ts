@@ -56,11 +56,10 @@ function averagePoints(points: ProjectedPoint[]): ProjectedPoint {
 export function buildViewModel(
   view: ViewKey,
   setups: ViewSetupData[],
-  htaDeg: number,
 ): ViewModel {
   const entries: ViewModelEntry[] = setups.map((data) => ({
     data,
-    geometry: projectSetup(view, data.setup, data.kinematics, htaDeg),
+    geometry: projectSetup(view, data.kinematics),
   }));
 
   const markers: RenderMarker[] = [];

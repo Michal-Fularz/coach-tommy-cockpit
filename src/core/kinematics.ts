@@ -1,7 +1,9 @@
 import type {
   CockpitSetup,
+  ComparisonState,
   DeltaResult,
   HandlebarSpec,
+  OriginOffset,
   Point3D,
   PointDelta,
   SetupKinematics,
@@ -41,7 +43,17 @@ export function normalizeWidths(bar: HandlebarSpec): Widths {
   };
 }
 
-export function computeSetup(setup: CockpitSetup, htaDeg: number): SetupKinematics {
+const ZERO_ORIGIN: OriginOffset = { x: 0, y: 0 };
+
+function normalizeZero(value: number): number {
+  return Object.is(value, -0) ? 0 : value;
+}
+
+export function computeSetup(
+  setup: CockpitSetup,
+  htaDeg: number,
+  originOffset: OriginOffset = ZERO_ORIGIN,
+): SetupKinematics {
   const { stem, bar } = setup;
   const widths = normalizeWidths(bar);
 
@@ -53,8 +65,8 @@ export function computeSetup(setup: CockpitSetup, htaDeg: number): SetupKinemati
   const stackAlongSteererMm = stem.dustCapMm + stem.spacersMm + stem.clampStackMm / 2;
 
   const steerer: Point3D = {
-    x: -stackAlongSteererMm * Math.cos(htaRad),
-    y: stackAlongSteererMm * Math.sin(htaRad),
+    x: normalizeZero(originOffset.x - stackAlongSteererMm * Math.cos(htaRad)),
+    y: normalizeZero(originOffset.y + stackAlongSteererMm * Math.sin(htaRad)),
     z: 0,
   };
 
@@ -106,6 +118,8 @@ export function computeSetup(setup: CockpitSetup, htaDeg: number): SetupKinemati
     z: drops.z,
   };
 
+  const steererSegments = computeSteererSegments(setup, htaDeg, originOffset);
+
   return {
     widths,
     htaRad,
@@ -119,17 +133,22 @@ export function computeSetup(setup: CockpitSetup, htaDeg: number): SetupKinemati
     hoods,
     drops,
     dropTail,
+    steererSegments,
   };
 }
 
-export function computeSteererSegments(setup: CockpitSetup, htaDeg: number): SteererSegments {
+export function computeSteererSegments(
+  setup: CockpitSetup,
+  htaDeg: number,
+  originOffset: OriginOffset = ZERO_ORIGIN,
+): SteererSegments {
   const htaRad = htaDeg * DEG_TO_RAD;
   const pointAt = (distanceMm: number): Point3D => {
-    const x = -distanceMm * Math.cos(htaRad);
-    const y = distanceMm * Math.sin(htaRad);
+    const x = originOffset.x - distanceMm * Math.cos(htaRad);
+    const y = originOffset.y + distanceMm * Math.sin(htaRad);
     return {
-      x: Object.is(x, -0) ? 0 : x,
-      y: Object.is(y, -0) ? 0 : y,
+      x: normalizeZero(x),
+      y: normalizeZero(y),
       z: 0,
     };
   };
@@ -142,6 +161,21 @@ export function computeSteererSegments(setup: CockpitSetup, htaDeg: number): Ste
     spacersEnd: pointAt(spacersEndDistance),
     clampEnd: pointAt(clampEndDistance),
   };
+}
+
+export function computeComparisonKinematics(state: ComparisonState): SetupKinematics[] {
+  const frames = state.frames;
+  if (!frames) {
+    return state.setups.map((setup) => computeSetup(setup, state.htaDeg, ZERO_ORIGIN));
+  }
+  const bike1Origin: OriginOffset = { x: frames.bike1.reachMm, y: frames.bike1.stackMm };
+  const bike2Origin: OriginOffset = { x: frames.bike2.reachMm, y: frames.bike2.stackMm };
+  return state.setups.map((setup) => {
+    if (setup.id === 'C') {
+      return computeSetup(setup, frames.bike2.htaDeg, bike2Origin);
+    }
+    return computeSetup(setup, state.htaDeg, bike1Origin);
+  });
 }
 
 function pointDelta(a: Point3D, b: Point3D): PointDelta {

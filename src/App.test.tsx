@@ -328,4 +328,151 @@ describe('App guided entry, 4-step wizard, and quiet compare flow', () => {
       "That shared link couldn't be read",
     );
   });
+
+  it('adds a 2nd bike (TC7 Terrel vs Fuji Jari), edits frame to Accent Cyclone, and removes Bike 2 cleanly', () => {
+    const el = mountApp();
+    act(() => {
+      findButton(el, /Propain Terrel CF M stem swap/).click();
+    });
+
+    // Single-bike mode: + Add 2nd bike present, no BB badge
+    expect(el.textContent).not.toContain('Aligned at BB');
+    act(() => {
+      findButton(el, /Add 2nd bike/).click();
+    });
+
+    const dialog = document.body.querySelector<HTMLElement>('[role="dialog"]');
+    expect(dialog).not.toBeNull();
+
+    // Bike 1 pre-filled with Terrel (583/405/70.5), Bike 2 pre-filled with Fuji Jari (592/379/72).
+    // Configure Bike 2 cockpit to TC7: stem 100 / -6 deg, bar PRO PLT Compact 38.
+    act(() => {
+      findButton(dialog!, '100').click();
+      findButton(dialog!, '−6°').click();
+    });
+    act(() => {
+      findButton(dialog!, 'Handlebar').click();
+    });
+    selectCatalogBar(dialog!, 'PRO PLT Compact 38');
+
+    act(() => {
+      findButton(dialog!, 'Add 2nd bike').click();
+    });
+
+    // Two-bike BB-aligned assertions
+    expect(el.textContent).toContain('Aligned at BB');
+    const sideSvg = el.querySelector('svg[aria-label*="Side blueprint view"]');
+    expect(sideSvg?.getAttribute('aria-label')).toContain('aligned at bottom bracket');
+    expect(el.textContent).toContain('A vs B vs C · 0.1 mm · setup − A (BB-aligned)');
+    expect(el.textContent).toContain('B vs A');
+    expect(el.textContent).toContain('C vs A');
+    // TC7 exact deltas: B-A (+12.4 / -16.6) and C-A hoods (-9.7 / +9.1 / -40.0), drops (-60.1)
+    expect(el.textContent).toContain('+12.4');
+    expect(el.textContent).toContain('−16.6');
+    expect(el.textContent).toContain('−9.7');
+    expect(el.textContent).toContain('+9.1');
+    expect(el.textContent).toContain('−40.0');
+    expect(el.textContent).toContain('−60.1');
+
+    // Coordinates accordion updates heading and shows BB coordinates + frame specs
+    expect(el.textContent).toContain('Exact coordinates from bottom bracket');
+    act(() => {
+      findButton(el, /Exact coordinates from bottom bracket/).click();
+    });
+    expect(el.textContent).toContain('549.2');
+    expect(el.textContent).toContain('539.5');
+    expect(el.textContent).toContain('Stack 583 · Reach 405 mm · HTA 70.5°');
+    expect(el.textContent).toContain('Stack 592 · Reach 379 mm · HTA 72°');
+
+    // Edit Bike 2 frame to 2023 Accent Cyclone Disc (Size L) preset
+    act(() => {
+      findButton(el, 'Edit Bike 2 frame').click();
+    });
+    const frameDialog = document.body.querySelector<HTMLElement>('[role="dialog"]');
+    expect(frameDialog).not.toBeNull();
+    act(() => {
+      findButton(frameDialog!, /2023 Accent Cyclone Disc/).click();
+    });
+    act(() => {
+      findButton(frameDialog!, 'Save frame').click();
+    });
+    expect(el.textContent).toContain('2023 Accent Cyclone Disc (Size L)');
+    expect(el.textContent).toContain('572 / 393 mm · 73.5°');
+
+    // Remove Bike 2 cleanly back to single-bike mode
+    act(() => {
+      findButton(el, /Remove bike 2/).click();
+    });
+    expect(el.textContent).not.toContain('Aligned at BB');
+    expect(el.textContent).toContain('Exact coordinates from head tube');
+    expect(el.textContent).not.toContain('C vs A');
+    expect(findButton(el, /Add 2nd bike/)).toBeDefined();
+  });
+
+  it('loads a #v=2 two-bike share URL directly into BB-aligned quiet compare', () => {
+    window.history.replaceState(
+      null,
+      '',
+      '/#v=2&f1=583,405,70.5&f2=592,379,72&n1=Terrel%20CF%20M&n2=Fuji%20Jari%2056&a=90,-6,10,10,40,420,cc,70,115,0,5,3&b=100,-17,10,10,40,420,cc,70,115,0,5,3&c=100,-6,10,10,40,380,cc,75,128,0,0,0',
+    );
+    const el = mountApp();
+    expect(el.querySelector('[aria-label="Blueprint stage"]')).not.toBeNull();
+    expect(el.textContent).toContain('Aligned at BB');
+    expect(el.textContent).toContain('Terrel CF M');
+    expect(el.textContent).toContain('Fuji Jari 56');
+    expect(el.textContent).toContain('−9.7');
+    expect(el.textContent).toContain('+9.1');
+    expect(el.textContent).toContain('−60.1');
+  });
+
+  it('renders legacy 3-setup #v=1 URLs honestly as same-bike Option C and allows upgrading in-place', () => {
+    window.history.replaceState(
+      null,
+      '',
+      '/#v=1&hta=70.5&a=90,-6,10,10,40,420,cc,70,115,0,5,3&b=100,-17,10,10,40,420,cc,70,115,0,5,3&c=120,-6,10,10,40,400,cc,80,125,0,0,0',
+    );
+    const el = mountApp();
+    expect(el.textContent).toContain('Option C');
+    expect(el.textContent).not.toContain('Aligned at BB');
+    expect(el.textContent).toContain('Add frames (compare as 2nd bike)');
+    expect(el.textContent).toContain('Remove Option C');
+    expect(el.textContent).toContain('Exact coordinates from head tube');
+
+    // Upgrade legacy Option C in-place to Bike 2 preserving its 120 mm stem
+    act(() => {
+      findButton(el, /Add frames \(compare as 2nd bike\)/).click();
+    });
+    const dialog = document.body.querySelector<HTMLElement>('[role="dialog"]');
+    expect(dialog?.textContent).toContain('120 mm / −6°');
+    // Pick Bike 1 preset and test Match Bike 1 frame shortcut on Bike 2
+    act(() => {
+      findButton(dialog!, /Propain Terrel CF/).click();
+    });
+    act(() => {
+      findButton(dialog!, 'Match Bike 1 frame').click();
+    });
+    act(() => {
+      findButton(dialog!, 'Apply frame alignment').click();
+    });
+    expect(el.textContent).toContain('Aligned at BB');
+    expect(el.textContent).toContain('120 mm · −6° · 10 mm spacers');
+  });
+
+  it('leaves Bike 1 stack and reach blank for non-Terrel comparisons so wrong frame geometry is never silently applied', () => {
+    const el = mountApp();
+    act(() => {
+      findButton(el, /Orbea Terra \(2020\) bar & stem swap/).click();
+    });
+    act(() => {
+      findButton(el, /Add 2nd bike/).click();
+    });
+    const dialog = document.body.querySelector<HTMLElement>('[role="dialog"]');
+    expect(dialog).not.toBeNull();
+    expect(findButton(dialog!, 'Add 2nd bike').disabled).toBe(true);
+    const bike1Section = dialog!.querySelector<HTMLElement>('section[aria-label="Bike 1 frame"]');
+    const inputs = bike1Section?.querySelectorAll<HTMLInputElement>('input[type="number"]');
+    expect(inputs?.[0]?.value).toBe('');
+    expect(inputs?.[1]?.value).toBe('');
+    expect(inputs?.[2]?.value).toBe('71');
+  });
 });

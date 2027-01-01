@@ -12,6 +12,8 @@ import { CustomPresetDialog } from './components/controls/CustomPresetDialog';
 import { SelectedSetupsBar } from './components/controls/SelectedSetupsBar';
 import { HandlebarSelector, StemSelector } from './components/controls/PartPickers';
 import { CollapsibleSection } from './components/controls/AdvancedPanel';
+import { FrameEditorModal } from './components/controls/FrameEditorModal';
+import { SecondBikeModal } from './components/controls/SecondBikeModal';
 import { EntryScreen } from './components/onboarding/EntryScreen';
 import { SetupWizard } from './components/onboarding/SetupWizard';
 import { KpiStrip } from './components/readout/KpiStrip';
@@ -57,6 +59,8 @@ export default function App() {
   const [partModal, setPartModal] = useState<{ setupId: SetupId; part: 'stem' | 'bar' } | null>(
     null,
   );
+  const [secondBikeModalOpen, setSecondBikeModalOpen] = useState(false);
+  const [frameEditorTarget, setFrameEditorTarget] = useState<'bike1' | 'bike2' | null>(null);
   const [activeSetupId, setActiveSetupId] = useState<SetupId>('A');
   const [selectedComparisonIndex, setSelectedComparisonIndex] = useState(0);
   const [presetPickerOpen, setPresetPickerOpen] = useState(false);
@@ -162,11 +166,20 @@ export default function App() {
     setSelectedComparisonIndex(0);
     showToast('Reset to the Propain Terrel default scenario.');
   };
-  const handleAddThird = () => {
-    dispatch({ type: 'ADD_THIRD_SETUP' });
-    setActiveSetupId('C');
+  const handleOpenAddSecondBike = () => {
+    setSecondBikeModalOpen(true);
+  };
+  const handleRemoveSecondBike = () => {
+    dispatch({ type: 'REMOVE_SECOND_BIKE' });
+    if (activeSetupId === 'C') setActiveSetupId('B');
+    if (selectedComparisonIndex > 0) setSelectedComparisonIndex(0);
+    showToast('Removed 2nd bike — back to single-bike comparison.');
   };
   const handleRemoveThird = () => {
+    if (state.frames) {
+      handleRemoveSecondBike();
+      return;
+    }
     dispatch({ type: 'REMOVE_THIRD_SETUP' });
     if (activeSetupId === 'C') setActiveSetupId('B');
     if (selectedComparisonIndex > 0) setSelectedComparisonIndex(0);
@@ -374,9 +387,17 @@ export default function App() {
           setup={activeSetup}
           widths={activeKinematics.widths}
           htaDeg={state.htaDeg}
+          frames={state.frames}
           isIntegrated={Boolean(activeSetup.integratedPresetId)}
           setupCount={state.setups.length}
           onSetHta={(value) => dispatch({ type: 'SET_HTA', value })}
+          onSetBike2Hta={(value) => {
+            if (!state.frames) return;
+            dispatch({
+              type: 'UPDATE_BIKE2_FRAME',
+              frame: { ...state.frames.bike2, htaDeg: value },
+            });
+          }}
           onSetStemField={(field, value) =>
             dispatch({ type: 'SET_STEM_FIELD', setupId: activeSetupEffectiveId, field, value })
           }
@@ -403,11 +424,19 @@ export default function App() {
           onOpenPresetPicker={() => setPresetPickerOpen(true)}
           onSaveBarPreset={() => setCustomPresetKind('handlebar')}
           onSaveStemPreset={() => setCustomPresetKind('stem')}
-          onAddThird={handleAddThird}
+          onAddThird={handleOpenAddSecondBike}
           onRemoveThird={handleRemoveThird}
         />
       </div>
     ) : null;
+
+  const isBbAligned = Boolean(state.frames);
+  const coordsTitle = isBbAligned
+    ? 'Exact coordinates from bottom bracket'
+    : 'Exact coordinates from head tube';
+  const coordsSubtitle = isBbAligned
+    ? 'Raw X / Y / W millimetre positions from bottom bracket (0, 0, 0)'
+    : 'Raw X / Y / W millimetre positions from headset top (0, 0, 0)';
 
   const readoutSection = (
     <div className="mt-3 space-y-3">
@@ -416,12 +445,19 @@ export default function App() {
         selectedIndex={safeComparisonIndex}
         onSelect={setSelectedComparisonIndex}
       />
-      <DeltaTable setups={state.setups} kinematics={kinematics} comparisons={comparisons} />
-      <CollapsibleSection
-        title="Exact coordinates from head tube"
-        subtitle="Raw X / Y / W millimetre positions from headset top (0, 0, 0)"
-      >
-        <SetupCards setups={state.setups} kinematics={kinematics} />
+      <DeltaTable
+        setups={state.setups}
+        kinematics={kinematics}
+        comparisons={comparisons}
+        isBbAligned={isBbAligned}
+      />
+      <CollapsibleSection title={coordsTitle} subtitle={coordsSubtitle}>
+        <SetupCards
+          setups={state.setups}
+          kinematics={kinematics}
+          frames={state.frames}
+          htaDeg={state.htaDeg}
+        />
       </CollapsibleSection>
     </div>
   );
@@ -442,6 +478,8 @@ export default function App() {
   const selectedSetupsBar = (
     <SelectedSetupsBar
       setups={state.setups}
+      htaDeg={state.htaDeg}
+      frames={state.frames}
       advancedMode={advancedMode}
       onToggleAdvanced={() => setAdvancedMode((prev) => !prev)}
       onStartWizard={() => handleStartWizard('compare')}
@@ -449,8 +487,17 @@ export default function App() {
         setActiveSetupId(setupId);
         setPartModal({ setupId, part });
       }}
+      onOpenAddSecondBike={handleOpenAddSecondBike}
+      onEditBike1Frame={() => setFrameEditorTarget('bike1')}
+      onEditBike2Frame={() => setFrameEditorTarget('bike2')}
+      onRemoveSecondBike={handleRemoveSecondBike}
+      onRemoveLegacyThird={handleRemoveThird}
     />
   );
+
+  const setupA = state.setups[0];
+  const setupB = state.setups[1];
+  const setupC = state.setups.find((setup) => setup.id === 'C');
 
   return (
     <div className="min-h-screen bg-bg text-ink">
@@ -464,6 +511,7 @@ export default function App() {
         <AppHeader
           mode={viewMode}
           advancedMode={advancedMode}
+          isBbAligned={isBbAligned}
           htaDeg={state.htaDeg}
           onSetHta={(value) => dispatch({ type: 'SET_HTA', value })}
           onShare={handleShare}
@@ -502,10 +550,10 @@ export default function App() {
               <main className="min-w-0 flex-1">
                 {selectedSetupsBar}
                 <CockpitViewport
-                  htaDeg={state.htaDeg}
                   setups={state.setups}
                   kinematics={kinematics}
                   comparisons={comparisons}
+                  isBbAligned={isBbAligned}
                 />
                 {readoutSection}
               </main>
@@ -519,20 +567,20 @@ export default function App() {
             <main className="min-w-0">
               {selectedSetupsBar}
               <CockpitViewport
-                htaDeg={state.htaDeg}
                 setups={state.setups}
                 kinematics={kinematics}
                 comparisons={comparisons}
+                isBbAligned={isBbAligned}
               />
               {readoutSection}
             </main>
           ) : (
             <>
               <CockpitViewport
-                htaDeg={state.htaDeg}
                 setups={state.setups}
                 kinematics={kinematics}
                 comparisons={comparisons}
+                isBbAligned={isBbAligned}
                 compactFooter={compactFooter}
               />
               <div className="mt-3">{selectedSetupsBar}</div>
@@ -631,12 +679,19 @@ export default function App() {
               })}
             </div>
           )}
-          <DeltaTable setups={state.setups} kinematics={kinematics} comparisons={comparisons} />
-          <CollapsibleSection
-            title="Exact coordinates from head tube"
-            subtitle="Raw X / Y / W millimetre positions from headset top (0, 0, 0)"
-          >
-            <SetupCards setups={state.setups} kinematics={kinematics} />
+          <DeltaTable
+            setups={state.setups}
+            kinematics={kinematics}
+            comparisons={comparisons}
+            isBbAligned={isBbAligned}
+          />
+          <CollapsibleSection title={coordsTitle} subtitle={coordsSubtitle}>
+            <SetupCards
+              setups={state.setups}
+              kinematics={kinematics}
+              frames={state.frames}
+              htaDeg={state.htaDeg}
+            />
           </CollapsibleSection>
         </div>
       </Modal>
@@ -718,6 +773,61 @@ export default function App() {
           />
         )}
       </Modal>
+
+      {setupB && (
+        <SecondBikeModal
+          open={secondBikeModalOpen}
+          bike1HtaDeg={state.htaDeg}
+          initialBike1BarName={setupA?.bar.name}
+          existingSetupC={setupC}
+          fallbackSetup={setupB}
+          userPresets={userPresets}
+          onClose={() => setSecondBikeModalOpen(false)}
+          onConfirm={({ bike1, bike2, setupC: nextSetupC }) => {
+            dispatch({
+              type: 'ENABLE_SECOND_BIKE',
+              bike1,
+              bike2,
+              setupC: nextSetupC,
+            });
+            showToast(
+              `Added ${bike2.name ?? 'Bike 2'} — cockpits aligned at bottom bracket.`,
+            );
+          }}
+        />
+      )}
+
+      {state.frames && frameEditorTarget && (
+        <FrameEditorModal
+          open={true}
+          target={frameEditorTarget}
+          initial={
+            frameEditorTarget === 'bike1'
+              ? {
+                  name: state.frames.bike1.name,
+                  stackMm: state.frames.bike1.stackMm,
+                  reachMm: state.frames.bike1.reachMm,
+                  htaDeg: state.htaDeg,
+                }
+              : {
+                  name: state.frames.bike2.name,
+                  stackMm: state.frames.bike2.stackMm,
+                  reachMm: state.frames.bike2.reachMm,
+                  htaDeg: state.frames.bike2.htaDeg,
+                }
+          }
+          onClose={() => setFrameEditorTarget(null)}
+          onSave={(values) => {
+            if (frameEditorTarget === 'bike1') {
+              dispatch({ type: 'UPDATE_BIKE1_FRAME', frame: values });
+              showToast('Updated Bike 1 frame geometry.');
+            } else {
+              dispatch({ type: 'UPDATE_BIKE2_FRAME', frame: values });
+              showToast('Updated Bike 2 frame geometry.');
+            }
+          }}
+        />
+      )}
 
       <AboutDialog open={aboutOpen} onClose={() => setAboutOpen(false)} />
       <Toast key={toast?.id ?? 0} message={toast?.text ?? null} onDismiss={() => setToast(null)} />

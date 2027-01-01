@@ -1,7 +1,14 @@
 import { PackageSearch, Plus, Save, ShieldCheck, Trash2 } from 'lucide-react';
 import { formatNumber } from '../../core/format';
 import { RANGES } from '../../core/types';
-import type { BarNumericField, CockpitSetup, StemField, WidthMode, Widths } from '../../core/types';
+import type {
+  BarNumericField,
+  BikeFrames,
+  CockpitSetup,
+  StemField,
+  WidthMode,
+  Widths,
+} from '../../core/types';
 import { WIDTH_MODE_LABELS } from '../../data/defaultScenario';
 import { AdvancedPanel, CollapsibleSection } from './AdvancedPanel';
 import { NumericStepper } from './NumericStepper';
@@ -20,9 +27,11 @@ export interface SetupEditorProps {
   setup: CockpitSetup;
   widths: Widths;
   htaDeg: number;
+  frames?: BikeFrames;
   isIntegrated: boolean;
   setupCount: number;
   onSetHta: (value: number) => void;
+  onSetBike2Hta?: (value: number) => void;
   onSetStemField: (field: StemField, value: number) => void;
   onSetBarField: (field: BarNumericField, value: number) => void;
   onSetWidthMode: (mode: WidthMode) => void;
@@ -38,9 +47,11 @@ export function SetupEditor({
   setup,
   widths,
   htaDeg,
+  frames,
   isIntegrated,
   setupCount,
   onSetHta,
+  onSetBike2Hta,
   onSetStemField,
   onSetBarField,
   onSetWidthMode,
@@ -52,6 +63,9 @@ export function SetupEditor({
   onRemoveThird,
 }: SetupEditorProps) {
   const { stem, bar } = setup;
+  const isBike2Setup = setup.id === 'C' && Boolean(frames);
+  const effectiveHta = isBike2Setup && frames ? frames.bike2.htaDeg : htaDeg;
+  const handleHtaChange = isBike2Setup && onSetBike2Hta ? onSetBike2Hta : onSetHta;
 
   return (
     <section
@@ -92,11 +106,13 @@ export function SetupEditor({
       </div>
 
       <div className="space-y-2 border-t border-border pt-3">
-        <div className="eyebrow text-muted">Frame · shared</div>
+        <div className="eyebrow text-muted">
+          {frames ? (isBike2Setup ? 'Frame · Bike 2' : 'Frame · Bike 1 (A & B)') : 'Frame · shared'}
+        </div>
         <NumericStepper
           label="Head tube angle"
           unit="°"
-          value={htaDeg}
+          value={effectiveHta}
           min={RANGES.htaDeg.min}
           max={RANGES.htaDeg.max}
           step={RANGES.htaDeg.step}
@@ -105,7 +121,7 @@ export function SetupEditor({
             { value: 72, label: '72° All-Road' },
             { value: 70.5, label: '70.5° Gravel' },
           ]}
-          onChange={onSetHta}
+          onChange={handleHtaChange}
         />
       </div>
 
@@ -264,7 +280,7 @@ export function SetupEditor({
               className={`${secondaryButton} w-full`}
             >
               <Plus size={15} aria-hidden="true" />
-              Add third setup (Option C)
+              Compare against 2nd bike (Setup C)
             </button>
           ) : (
             <button
@@ -273,7 +289,7 @@ export function SetupEditor({
               className={`${secondaryButton} w-full`}
             >
               <Trash2 size={15} aria-hidden="true" />
-              Remove Setup C
+              {frames ? 'Remove 2nd bike' : 'Remove Option C'}
             </button>
           )}
         </AdvancedPanel>

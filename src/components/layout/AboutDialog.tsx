@@ -47,8 +47,18 @@ export function AboutDialog({ open, onClose }: { open: boolean; onClose: () => v
           <h3 className="eyebrow text-muted">Model assumptions</h3>
           <ul className="list-disc space-y-1 pl-5 text-muted">
             <li>
-              One shared head-tube angle (65°–76°) anchored at the top-centre of the head tube;
-              every setup is compared in that frame.
+              <strong className="text-ink">Single-bike mode:</strong> one shared head-tube angle
+              (65°–76°) anchored at the top-centre of the head tube (0, 0, 0); +X reach forward,
+              +Y stack up, +Z rider&apos;s right.
+            </li>
+            <li>
+              <strong className="text-ink">Two-bike BB-aligned mode (Setup C):</strong> aligns Bike
+              1 (A &amp; B) and Bike 2 (C) at the <strong className="text-ink">bottom bracket</strong>{' '}
+              (0, 0, 0) by placing each bike&apos;s head-tube top at its Frame Reach &amp; Frame
+              Stack with its own head-tube angle. This compares hand positions relative to your
+              feet and assumes comparable saddle position relative to the BB on both bikes. Views
+              stay zoomed tightly to the cockpits for legibility on mobile (no full-bike
+              silhouette).
             </li>
             <li>
               Width inputs are normalised to <strong className="text-ink">Hood C-C</strong>: O-O
@@ -57,15 +67,11 @@ export function AboutDialog({ open, onClose }: { open: boolean; onClose: () => v
             <li>
               Flare accumulates linearly over the full drop; backsweep shifts shoulders/tops only;
               rise lifts tops, hoods and drops together. Bar tilt and separate drop outsweep are
-              not modelled in v1.0.
+              not modelled.
             </li>
             <li>
               Integrated cockpits are fixed presets using the brand&apos;s effective stem
               length/angle and bar geometry; editing a stem or bar field detaches to custom.
-            </li>
-            <li>
-              Origin is the head-tube top (0, 0, 0): +X reach forward, +Y stack up, +Z rider&apos;s
-              right. No frame stack/reach, bottom-bracket or full-bike alignment in v1.0.
             </li>
           </ul>
         </section>
@@ -73,12 +79,14 @@ export function AboutDialog({ open, onClose }: { open: boolean; onClose: () => v
         <section className="space-y-1.5">
           <h3 className="eyebrow text-muted">Catalog provenance</h3>
           <p className="text-muted">
-            Catalog entries carry a source link, model year/SKU, measurement convention and
-            verification date. Numbers are nominal starting points — measure your own parts
-            before ordering, cutting a steerer or torquing a carbon bar. Where a manufacturer
-            does not publish a value (e.g. backsweep, integrated clamp stack), the preset note
-            says so and uses a nominal value. The Accent Cyclone integrated cockpit is omitted
-            because its effective stem angle is not published.
+            Catalog entries (handlebars, stems, integrated cockpits, and bike frame presets) carry
+            a source link, model year/SKU, and verification date. Numbers are nominal starting
+            points — measure your own parts before ordering, cutting a steerer or torquing a
+            carbon bar. Where a manufacturer does not publish a value (e.g. backsweep, integrated
+            clamp stack), the preset note says so and uses a nominal value. The 2023 Accent
+            Cyclone Disc frame preset provides verified frame geometry only; Accent&apos;s
+            integrated cockpit stays omitted from the cockpit catalog because its effective stem
+            angle is unpublished.
           </p>
         </section>
 

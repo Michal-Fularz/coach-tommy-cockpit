@@ -11,6 +11,11 @@
 - **+Z (Width / Lateral):** rider's right. `Z = 0` is the bike centreline; left-side points mirror at `−Z`.
 - Right-handed triad: `X × Y = Z` (forward × up = right).
 - v1.0 has **one shared HTA** (`htaDeg`, 65°–76°) for every setup; deltas compare setups in this same head-tube-top frame.
+- **Two-bike BB-aligned mode (Second Bike Comparison):** when comparing Bike 1 (`A` and `B`) against Bike 2 (`C`), each bike supplies its frame stack, frame reach, and head tube angle so all three setups are computed in a shared **Bottom Bracket** coordinate frame (`(0, 0, 0)` = BB centre). Each bike's head-tube top sits at `originOffset = (reachMm, stackMm)` relative to the BB:
+  - Bike 1 (`A` and `B`): uses `state.htaDeg` and `originOffset = (frames.bike1.reachMm, frames.bike1.stackMm)`.
+  - Bike 2 (`C`): uses `frames.bike2.htaDeg` and `originOffset = (frames.bike2.reachMm, frames.bike2.stackMm)`.
+  - In single-bike mode (`!state.frames`), `originOffset = (0, 0)` and every setup uses `state.htaDeg`.
+  - **Model assumption:** BB alignment compares hand positions relative to the rider's feet and assumes comparable saddle position relative to the bottom bracket on both bikes.
 
 ## 2. Symbols, inputs & constants
 
@@ -29,6 +34,8 @@
 | `H` | Bar rise (mm) | `bar.riseMm` (−10…+60) |
 | `γ` | Bar flare (degrees) | `bar.flareDeg` (0–30) |
 | `β` | Bar backsweep (degrees) | `bar.backsweepDeg` (0–15) |
+| `S_frame` | Frame stack from BB to head-tube top (mm, two-bike mode) | `frame.stackMm` (450–700, step 1) |
+| `R_frame` | Frame reach from BB to head-tube top (mm, two-bike mode) | `frame.reachMm` (300–520, step 1) |
 
 Constants:
 
@@ -85,13 +92,17 @@ All coordinates below are for one setup; `Z = 0` for the steerer and stem.
 s = h_dust + h_spacers + h_clamp / 2        // distance along steerer to stem centreline
 ```
 
-**Steerer/stem intersection `P_steerer`** (moving up the steerer moves backward in −X and upward in +Y):
+**Steerer/stem intersection `P_steerer`** (moving up the steerer from `originOffset = (X_0, Y_0)` moves backward in −X and upward in +Y; in single-bike mode `X_0 = 0, Y_0 = 0`, in two-bike BB-aligned mode `X_0 = R_frame, Y_0 = S_frame`):
 
 ```
-X_steerer = −s * cos(θ)
-Y_steerer =  s * sin(θ)
-Z_steerer =  0
+X_steerer = X_0 − s * cos(θ)
+Y_steerer = Y_0 + s * sin(θ)
+Z_steerer = 0
 ```
+
+All downstream points (`clamp`, `clampZoneEnd`, `shoulder`, `tops`, `hoods`, `drops`, `dropTail`) and `steererSegments` (`origin`, `dustEnd`, `spacersEnd`, `clampEnd`) inherit `(X_0, Y_0)` from `P_steerer` / `originOffset`. Because Bike 1's `(X_0, Y_0)` cancels in subtraction, `B − A` deltas are mathematically identical in single-bike and two-bike modes.
+
+`computeComparisonKinematics(state)` is the single shared derivation entry point that maps each setup to its `(htaDeg, originOffset)` and returns `SetupKinematics[]` (each carrying its own `steererSegments`), consumed by `deriveComparison`, `toMarkdown`, and the SVG viewport.
 
 **Stem elevation angle `φ` relative to horizontal +X:**
 
@@ -344,6 +355,33 @@ Deltas (B − A):
 | Drops | +12.3915 | −16.6481 | 0 |
 
 Expected summary: `"Hoods move 12 mm longer and 17 mm lower."`
+
+### TC7 — Two-bike BB-aligned comparison (Propain Terrel CF M vs 2020 Fuji Jari Carbon 1.1 56)
+
+Bike 1 (`A` & `B`, Propain Terrel CF M): `Stack 583`, `Reach 405`, `HTA 70.5°`, `dustCap=10`, `spacers=10`, `clampStack=40`, Zipp Service Course 70 XPLR 420 (`420 hood-cc`, `70/115/0/5°/3°`).
+- **A (“Current”):** stem `90 / −6°`.
+- **B (“New”):** stem `100 / −17°`.
+
+Bike 2 (`C`, 2020 Fuji Jari Carbon 1.1 56): `Stack 592`, `Reach 379`, `HTA 72.0°`, `dustCap=10`, `spacers=10`, `clampStack=40`, stem `100 / −6°`, PRO PLT Compact 380 (`380 hood-cc`, `75/128/0/0°/0°`).
+
+| Output (from BB, mm) | Setup A (Bike 1) | Setup B (Bike 1) | Setup C (Bike 2) |
+|---|---|---|---|
+| `steerer` | (391.6477, 620.7057) | (391.6477, 620.7057) | (366.6393, 630.0423) |
+| `clamp` | (479.1610, 641.7157) | (491.5525, 625.0676) | (464.4541, 650.8334) |
+| `tops` | (473.9726, 641.7157, 144.0000) | (486.3642, 625.0676, 144.0000) | (464.4541, 650.8334, 132.0000) |
+| `hoods` | (549.1610, 641.7157, 210.0000) | (561.5525, 625.0676, 210.0000) | (539.4541, 650.8334, 190.0000) |
+| `drops` | (519.1610, 526.7157, 220.0612) | (531.5525, 510.0676, 220.0612) | (509.4541, 522.8334, 190.0000) |
+
+Deltas (`±0.02 mm`):
+
+| Point | `B − A` (ΔX, ΔY, ΔW) | `C − A` (ΔX, ΔY, ΔW) |
+|---|---|---|
+| Clamp | (+12.3915, −16.6481, 0) | (−14.7069, +9.1177, 0) |
+| Tops | (+12.3915, −16.6481, 0) | (−9.5186, +9.1177, −24.0000) |
+| Hoods | (+12.3915, −16.6481, 0) | (−9.7069, +9.1177, −40.0000) |
+| Drops | (+12.3915, −16.6481, 0) | (−9.7069, −3.8823, −60.1224) |
+
+Note: `B − A` is invariant vs TC6; `C vs A` summary: `"Hoods move 10 mm shorter, 9 mm higher, and 40 mm narrower; drops sit 10 mm shorter, 4 mm lower, and 60 mm narrower."`
 
 ### Additional required edge-case tests
 

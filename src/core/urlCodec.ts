@@ -1,5 +1,14 @@
 import { RANGES } from './types';
-import type { BarGeometry, CockpitSetup, ComparisonState, SetupId, StemSpec, WidthMode } from './types';
+import { MAX_BIKE_NAME_LENGTH } from './validation';
+import type {
+  BarGeometry,
+  BikeFrames,
+  CockpitSetup,
+  ComparisonState,
+  SetupId,
+  StemSpec,
+  WidthMode,
+} from './types';
 
 export type DecodeResult =
   | { ok: true; state: ComparisonState }
@@ -8,7 +17,8 @@ export type DecodeResult =
 const SLOT_KEYS = ['a', 'b', 'c'] as const;
 const SLOT_IDS: SetupId[] = ['A', 'B', 'C'];
 const SLOT_LABELS = ['Current', 'New', 'Option C'];
-const ALLOWED_KEYS = new Set(['v', 'hta', 'a', 'b', 'c']);
+const ALLOWED_KEYS_V1 = new Set(['v', 'hta', 'a', 'b', 'c']);
+const ALLOWED_KEYS_V2 = new Set(['v', 'f1', 'f2', 'n1', 'n2', 'a', 'b', 'c']);
 
 const WIDTH_CODE_BY_MODE: Record<WidthMode, string> = {
   'hood-cc': 'cc',
@@ -47,9 +57,38 @@ function encodeSetup(setup: CockpitSetup): string {
   ].join(',');
 }
 
+function encodeFrameToken(stackMm: number, reachMm: number, htaDeg: number): string {
+  return [token(stackMm), token(reachMm), token(htaDeg)].join(',');
+}
+
 export function encodeState(state: ComparisonState): string {
-  const parts = [`v=1`, `hta=${token(state.htaDeg)}`];
   const setups = state.setups.slice(0, 3);
+  if (state.frames) {
+    if (setups.length !== 3) {
+      throw new Error('Cannot encode two-bike frames without 3 setups.');
+    }
+    const { bike1, bike2 } = state.frames;
+    const parts = [
+      'v=2',
+      `f1=${encodeFrameToken(bike1.stackMm, bike1.reachMm, state.htaDeg)}`,
+      `f2=${encodeFrameToken(bike2.stackMm, bike2.reachMm, bike2.htaDeg)}`,
+    ];
+    const name1 = bike1.name?.trim();
+    if (name1) {
+      parts.push(`n1=${encodeURIComponent(name1.slice(0, MAX_BIKE_NAME_LENGTH))}`);
+    }
+    const name2 = bike2.name?.trim();
+    if (name2) {
+      parts.push(`n2=${encodeURIComponent(name2.slice(0, MAX_BIKE_NAME_LENGTH))}`);
+    }
+    setups.forEach((setup, index) => {
+      const key = SLOT_KEYS[index];
+      if (key) parts.push(`${key}=${encodeSetup(setup)}`);
+    });
+    return `#${parts.join('&')}`;
+  }
+
+  const parts = [`v=1`, `hta=${token(state.htaDeg)}`];
   setups.forEach((setup, index) => {
     const key = SLOT_KEYS[index];
     if (key) parts.push(`${key}=${encodeSetup(setup)}`);
@@ -149,6 +188,43 @@ function parseSetupToken(raw: string, slotIndex: number): ParsedSetup {
   };
 }
 
+interface ParsedFrame {
+  frame?: { stackMm: number; reachMm: number; htaDeg: number };
+  reason?: string;
+}
+
+function parseFrameToken(raw: string, key: 'f1' | 'f2'): ParsedFrame {
+  const parts = raw.split(',');
+  if (parts.length !== 3) {
+    return { reason: `frame ${key} has ${parts.length} fields instead of 3` };
+  }
+  const stackMm = parseNumber(parts[0] ?? '');
+  const reachMm = parseNumber(parts[1] ?? '');
+  const htaDeg = parseNumber(parts[2] ?? '');
+  if (stackMm === null || reachMm === null || htaDeg === null) {
+    return { reason: `invalid number in frame ${key}` };
+  }
+  if (!inRange(stackMm, RANGES.frame.stackMm)) {
+    return { reason: `frame ${key} stackMm out of range` };
+  }
+  if (!inRange(reachMm, RANGES.frame.reachMm)) {
+    return { reason: `frame ${key} reachMm out of range` };
+  }
+  if (!inRange(htaDeg, RANGES.htaDeg)) {
+    return { reason: `frame ${key} htaDeg out of range` };
+  }
+  return { frame: { stackMm, reachMm, htaDeg } };
+}
+
+function parseOptionalName(raw: string | undefined, key: 'n1' | 'n2'): { name?: string; reason?: string } {
+  if (raw === undefined) return {};
+  const trimmed = raw.trim();
+  if (trimmed.length > MAX_BIKE_NAME_LENGTH) {
+    return { reason: `${key} exceeds ${MAX_BIKE_NAME_LENGTH} characters` };
+  }
+  return trimmed.length > 0 ? { name: trimmed } : {};
+}
+
 function fail(reason: string, fallback: ComparisonState): DecodeResult {
   return { ok: false, reason, state: fallback };
 }
@@ -165,7 +241,6 @@ export function decodeHash(hash: string, fallback: ComparisonState): DecodeResul
       const eq = entry.indexOf('=');
       if (eq <= 0) return fail('malformed parameter', fallback);
       const key = entry.slice(0, eq);
-      if (!ALLOWED_KEYS.has(key)) return fail(`unknown parameter: ${key}`, fallback);
       if (map.has(key)) return fail(`duplicate parameter: ${key}`, fallback);
       let value: string;
       try {
@@ -178,36 +253,115 @@ export function decodeHash(hash: string, fallback: ComparisonState): DecodeResul
 
     const version = map.get('v');
     if (version === undefined) return fail('missing version', fallback);
-    if (version !== '1') return fail(`unsupported version: ${version}`, fallback);
+    if (version !== '1' && version !== '2') {
+      return fail(`unsupported version: ${version}`, fallback);
+    }
 
-    const htaRaw = map.get('hta');
-    if (htaRaw === undefined) return fail('missing hta', fallback);
-    const htaDeg = parseNumber(htaRaw);
-    if (htaDeg === null) return fail('invalid hta', fallback);
-    if (!inRange(htaDeg, RANGES.htaDeg)) return fail('hta out of range', fallback);
+    const allowedKeys = version === '1' ? ALLOWED_KEYS_V1 : ALLOWED_KEYS_V2;
+    for (const key of map.keys()) {
+      if (!allowedKeys.has(key)) return fail(`unknown parameter: ${key}`, fallback);
+    }
+
+    if (version === '1') {
+      const htaRaw = map.get('hta');
+      if (htaRaw === undefined) return fail('missing hta', fallback);
+      const htaDeg = parseNumber(htaRaw);
+      if (htaDeg === null) return fail('invalid hta', fallback);
+      if (!inRange(htaDeg, RANGES.htaDeg)) return fail('hta out of range', fallback);
+
+      const setupA = map.get('a');
+      const setupB = map.get('b');
+      if (setupA === undefined || setupB === undefined) return fail('missing setup a or b', fallback);
+
+      const setups: CockpitSetup[] = [];
+      const keys = ['a', 'b', 'c'];
+      for (let index = 0; index < keys.length; index += 1) {
+        const key = keys[index];
+        if (!key) continue;
+        const rawSetup = map.get(key);
+        if (rawSetup === undefined) continue;
+        const parsed = parseSetupToken(rawSetup, index);
+        if (parsed.reason || !parsed.setup) {
+          return fail(parsed.reason ?? `invalid setup ${key}`, fallback);
+        }
+        setups.push(parsed.setup);
+      }
+      if (setups.length < 2) return fail('missing setup a or b', fallback);
+
+      return {
+        ok: true,
+        state: { version: 1, htaDeg, setups },
+      };
+    }
+
+    const rawF1 = map.get('f1');
+    const rawF2 = map.get('f2');
+    if (rawF1 === undefined || rawF2 === undefined) {
+      return fail('missing f1 or f2', fallback);
+    }
+    const parsedF1 = parseFrameToken(rawF1, 'f1');
+    if (parsedF1.reason || !parsedF1.frame) {
+      return fail(parsedF1.reason ?? 'invalid f1', fallback);
+    }
+    const parsedF2 = parseFrameToken(rawF2, 'f2');
+    if (parsedF2.reason || !parsedF2.frame) {
+      return fail(parsedF2.reason ?? 'invalid f2', fallback);
+    }
+
+    const parsedN1 = parseOptionalName(map.get('n1'), 'n1');
+    if (parsedN1.reason) return fail(parsedN1.reason, fallback);
+    const parsedN2 = parseOptionalName(map.get('n2'), 'n2');
+    if (parsedN2.reason) return fail(parsedN2.reason, fallback);
 
     const setupA = map.get('a');
     const setupB = map.get('b');
-    if (setupA === undefined || setupB === undefined) return fail('missing setup a or b', fallback);
+    const setupC = map.get('c');
+    if (setupA === undefined || setupB === undefined || setupC === undefined) {
+      return fail('missing setup a, b, or c', fallback);
+    }
 
     const setups: CockpitSetup[] = [];
-    const keys = ['a', 'b', 'c'];
-    for (let index = 0; index < keys.length; index += 1) {
-      const key = keys[index];
+    for (let index = 0; index < SLOT_KEYS.length; index += 1) {
+      const key = SLOT_KEYS[index];
       if (!key) continue;
       const rawSetup = map.get(key);
-      if (rawSetup === undefined) continue;
+      if (rawSetup === undefined) return fail(`missing setup ${key}`, fallback);
       const parsed = parseSetupToken(rawSetup, index);
       if (parsed.reason || !parsed.setup) {
         return fail(parsed.reason ?? `invalid setup ${key}`, fallback);
       }
       setups.push(parsed.setup);
     }
-    if (setups.length < 2) return fail('missing setup a or b', fallback);
+
+    if (setups[2]) {
+      setups[2] = {
+        ...setups[2],
+        label: parsedN2.name ?? 'Bike 2',
+      };
+    }
+
+    const frames: BikeFrames = {
+      bike1: {
+        ...(parsedN1.name ? { name: parsedN1.name } : {}),
+        stackMm: parsedF1.frame.stackMm,
+        reachMm: parsedF1.frame.reachMm,
+      },
+      bike2: {
+        ...(parsedN2.name ? { name: parsedN2.name } : {}),
+        stackMm: parsedF2.frame.stackMm,
+        reachMm: parsedF2.frame.reachMm,
+        htaDeg: parsedF2.frame.htaDeg,
+      },
+    };
 
     return {
       ok: true,
-      state: { version: 1, htaDeg, setups },
+      state: {
+        version: 1,
+        htaDeg: parsedF1.frame.htaDeg,
+        setups,
+        frames,
+      },
     };
   } catch (error) {
     return fail(error instanceof Error ? error.message : 'invalid hash', fallback);
