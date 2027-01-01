@@ -89,7 +89,7 @@ describe('App guided entry, 4-step wizard, and quiet compare flow', () => {
   it('opens the ready-made Terrel example in full-width quiet mode with simplified toolbar and collapsed raw coordinates', () => {
     const el = mountApp();
     act(() => {
-      findButton(el, /Open ready-made example/).click();
+      findButton(el, /Propain Terrel CF M stem swap/).click();
     });
     expect(el.querySelector('[aria-label="Blueprint stage"]')).not.toBeNull();
     // KPI strip shows exact TC6 deltas without duplicate summary bar sentence
@@ -124,6 +124,21 @@ describe('App guided entry, 4-step wizard, and quiet compare flow', () => {
       findButton(el, 'Hide sliders').click();
     });
     expect(el.querySelector('aside')).toBeNull();
+  });
+
+  it('opens the ready-made Orbea Terra (2020) bar & stem swap example with exact verified deltas', () => {
+    const el = mountApp();
+    act(() => {
+      findButton(el, /Orbea Terra \(2020\) bar & stem swap/).click();
+    });
+    expect(el.querySelector('[aria-label="Blueprint stage"]')).not.toBeNull();
+    expect(el.textContent).toContain('Orbea OC1 All Road 42');
+    expect(el.textContent).toContain('PRO Discover Aero Carbon 40');
+    expect(el.textContent).toContain('+1.8 mm');
+    expect(el.textContent).toContain('+1.9 mm');
+    expect(el.textContent).toContain('−20.0 mm');
+    expect(el.textContent).toContain('+26.9');
+    expect(el.textContent).toContain('−30.6');
   });
 
   it('opens Expert mode directly from Entry with full sliders visible', () => {

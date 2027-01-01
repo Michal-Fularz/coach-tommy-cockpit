@@ -1,6 +1,7 @@
 import type { CatalogPreset } from '../core/types';
 
 export const LAST_VERIFIED_DATE = '2026-12-28';
+export const ORBEA_DEMO_VERIFIED_DATE = '2027-01-01';
 
 export const CATALOG_PRESETS: CatalogPreset[] = [
   {
@@ -297,6 +298,55 @@ export const CATALOG_PRESETS: CatalogPreset[] = [
     },
   },
   {
+    kind: 'handlebar',
+    meta: {
+      id: 'orbea-oc1-all-road-42',
+      name: 'Orbea OC1 All Road 42',
+      sourceUrl:
+        'https://www.gravelcyclist.com/bicycle-tech/orbea-releases-the-2020-terra-gravel-bike-with-shimano-grx-new-paint-and-more/',
+      modelYearOrSku: '2020 Orbea Terra stock (420 mm)',
+      lastVerified: ORBEA_DEMO_VERIFIED_DATE,
+      measureMethod: 'hood-cc',
+      sourceNote:
+        'Stock alloy gravel bar on 2020 Orbea Terra (M30-D / M20-D): 80 mm reach, 125 mm drop, 12° flare, 6061 alloy, 31.8 mm clamp. Width treated as Hood C-C; rise and backsweep not published (nominal 0).',
+      material: 'alloy',
+      barBoreMm: 31.8,
+    },
+    spec: {
+      widthMm: 420,
+      widthMode: 'hood-cc',
+      reachMm: 80,
+      dropMm: 125,
+      riseMm: 0,
+      flareDeg: 12,
+      backsweepDeg: 0,
+    },
+  },
+  {
+    kind: 'handlebar',
+    meta: {
+      id: 'pro-discover-aero-carbon-40',
+      name: 'PRO Discover Aero Carbon 40',
+      sourceUrl: 'https://www.pro-bikegear.com/products/pro-discover-aero-carbon-handlebar',
+      modelYearOrSku: 'PRHA0584 (400 mm)',
+      lastVerified: ORBEA_DEMO_VERIFIED_DATE,
+      measureMethod: 'hood-cc',
+      sourceNote:
+        'Official PRO page: 400 mm Hood C-C, 72 mm reach, 100 mm compact drop, 12° flare, UD T700 carbon with Dyneema, 31.8 mm clamp. 4° forward sweep and aero top downslope not modelled in v1 (nominal 0° backsweep, 0 mm rise).',
+      material: 'carbon',
+      barBoreMm: 31.8,
+    },
+    spec: {
+      widthMm: 400,
+      widthMode: 'hood-cc',
+      reachMm: 72,
+      dropMm: 100,
+      riseMm: 0,
+      flareDeg: 12,
+      backsweepDeg: 0,
+    },
+  },
+  {
     kind: 'stem',
     meta: {
       id: 'profile-design-one-seventeen-100',
@@ -373,6 +423,46 @@ export const CATALOG_PRESETS: CatalogPreset[] = [
     spec: {
       lengthMm: 100,
       angleDeg: -6,
+      clampStackMm: 40,
+    },
+  },
+  {
+    kind: 'stem',
+    meta: {
+      id: 'orbea-oc-stem-rp10-90',
+      name: 'Orbea OC Stem RP10 90',
+      sourceUrl: 'https://www.orbea.com/en-pl/oc-stem-rp10',
+      modelYearOrSku: 'ST-RP10 −8° × 90 mm',
+      lastVerified: ORBEA_DEMO_VERIFIED_DATE,
+      sourceNote:
+        'Official Orbea page: −8° angle across lengths, 31.8 mm bar clamp, 1-1/8" steerer, alloy, ICR-ready. Steerer clamp stack height not published (modelled 40 mm nominal).',
+      material: 'alloy',
+      barBoreMm: 31.8,
+      steererDiameter: '1-1/8"',
+    },
+    spec: {
+      lengthMm: 90,
+      angleDeg: -8,
+      clampStackMm: 40,
+    },
+  },
+  {
+    kind: 'stem',
+    meta: {
+      id: 'orbea-oc-stem-rp10-100',
+      name: 'Orbea OC Stem RP10 100',
+      sourceUrl: 'https://www.orbea.com/en-pl/oc-stem-rp10',
+      modelYearOrSku: 'ST-RP10 −8° × 100 mm',
+      lastVerified: ORBEA_DEMO_VERIFIED_DATE,
+      sourceNote:
+        'Official Orbea page: −8° angle across lengths, 31.8 mm bar clamp, 1-1/8" steerer, alloy, ICR-ready. Steerer clamp stack height not published (modelled 40 mm nominal).',
+      material: 'alloy',
+      barBoreMm: 31.8,
+      steererDiameter: '1-1/8"',
+    },
+    spec: {
+      lengthMm: 100,
+      angleDeg: -8,
       clampStackMm: 40,
     },
   },

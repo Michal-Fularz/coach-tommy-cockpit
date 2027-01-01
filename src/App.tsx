@@ -132,8 +132,8 @@ export default function App() {
     setViewMode('compare');
   };
 
-  const handleOpenExample = () => {
-    dispatch({ type: 'RESET_DEFAULT' });
+  const handleOpenExample = (exampleState: ComparisonState) => {
+    dispatch({ type: 'LOAD_STATE', state: exampleState });
     setActiveSetupId('A');
     setSelectedComparisonIndex(0);
     setAdvancedMode(false);
