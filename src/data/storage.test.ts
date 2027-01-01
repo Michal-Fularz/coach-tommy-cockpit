@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { isValidUserPreset } from '../core/validation';
-import type { BarGeometry, ExportBundleV1, StemFitGeometry, UserPreset } from '../core/types';
-import { createDefaultScenario } from './defaultScenario';
+import type { BarGeometry, ComparisonState, ExportBundle, StemFitGeometry, UserPreset } from '../core/types';
+import { createDefaultScenario, createGenericSetup } from './defaultScenario';
 import {
   createExportBundle,
   createUserPresetId,
@@ -235,11 +235,34 @@ describe('JSON export bundle', () => {
     const text = serializeExportBundle(bundle);
     expect(JSON.parse(text)).toEqual(bundle);
   });
+  it('emits version 2 and deep-clones frames when two-bike mode is active', () => {
+    const base = createDefaultScenario();
+    const state: ComparisonState = {
+      ...base,
+      setups: [...base.setups, { ...createGenericSetup('C'), label: 'Fuji Jari 56' }],
+      frames: {
+        bike1: { name: 'Terrel CF M', stackMm: 583, reachMm: 405 },
+        bike2: { name: 'Fuji Jari 56', stackMm: 592, reachMm: 379, htaDeg: 72 },
+      },
+    };
+    const bundle = createExportBundle(state, [makeBarPreset()], now);
+    expect(bundle.version).toBe(2);
+    expect(bundle.comparison.version).toBe(1);
+    expect(bundle.comparison.frames).toEqual(state.frames);
+    expect(bundle.comparison.frames).not.toBe(state.frames);
+    expect(bundle.comparison.frames?.bike1).not.toBe(state.frames?.bike1);
+
+    const parsed = parseImportText(serializeExportBundle(bundle));
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    expect(parsed.comparison).toEqual(state);
+    expect(parsed.comparison.frames).not.toBe(bundle.comparison.frames);
+  });
 });
 
 describe('JSON import validation and merge', () => {
   const now = new Date('2026-12-28T12:34:56.000Z');
-  const validBundle: ExportBundleV1 = createExportBundle(
+  const validBundle: ExportBundle = createExportBundle(
     createDefaultScenario(),
     [makeBarPreset(), makeStemPreset()],
     now,
@@ -265,7 +288,36 @@ describe('JSON import validation and merge', () => {
       { label: 'malformed JSON', result: parseImportText('{oops') },
       { label: 'non-object', result: validateImportBundle('hello') },
       { label: 'wrong schema', result: validateImportBundle({ ...validBundle, schema: 'other' }) },
-      { label: 'wrong version', result: validateImportBundle({ ...validBundle, version: 2 }) },
+      { label: 'wrong version', result: validateImportBundle({ ...validBundle, version: 3 }) },
+      {
+        label: 'frames without 3 setups',
+        result: validateImportBundle({
+          ...validBundle,
+          version: 2,
+          comparison: {
+            ...validBundle.comparison,
+            frames: {
+              bike1: { stackMm: 583, reachMm: 405 },
+              bike2: { stackMm: 592, reachMm: 379, htaDeg: 72 },
+            },
+          },
+        }),
+      },
+      {
+        label: 'out-of-range frame stack',
+        result: validateImportBundle({
+          ...validBundle,
+          version: 2,
+          comparison: {
+            ...validBundle.comparison,
+            setups: [...validBundle.comparison.setups, createGenericSetup('C')],
+            frames: {
+              bike1: { stackMm: 999, reachMm: 405 },
+              bike2: { stackMm: 592, reachMm: 379, htaDeg: 72 },
+            },
+          },
+        }),
+      },
       { label: 'bad exportedAt', result: validateImportBundle({ ...validBundle, exportedAt: 'x' }) },
       {
         label: 'loose exportedAt',

@@ -1,4 +1,3 @@
-import { computeSteererSegments } from '../../core/kinematics';
 import { formatFixed, formatSigned } from '../../core/format';
 import { directionLabel } from '../../core/summary';
 import type { CockpitSetup, DeltaResult, Point3D, PointDelta, SetupKinematics } from '../../core/types';
@@ -98,10 +97,10 @@ export interface ViewSetupData {
 
 export interface OrthoViewProps {
   setups: ViewSetupData[];
-  htaDeg: number;
   viewBox: ViewBox;
   pxPerMm: number;
   display: ViewDisplayOptions;
+  isBbAligned?: boolean;
 }
 
 export type PointName = 'Clamp' | 'Tops' | 'Hoods' | 'Drops';
@@ -173,6 +172,12 @@ export const VIEW_ARIA_LABELS: Record<ViewKey, string> = {
   front: 'Front rider point-of-view blueprint view: width versus stack for all active setups',
 };
 
+export function viewAriaLabel(view: ViewKey, isBbAligned: boolean): string {
+  return isBbAligned
+    ? `${VIEW_ARIA_LABELS[view]}, aligned at bottom bracket`
+    : VIEW_ARIA_LABELS[view];
+}
+
 export function projectPoint(view: ViewKey, point: Point3D): ProjectedPoint {
   switch (view) {
     case 'side':
@@ -190,11 +195,9 @@ function mirrorPoint(point: Point3D): Point3D {
 
 export function projectSetup(
   view: ViewKey,
-  setup: CockpitSetup,
   kinematics: SetupKinematics,
-  htaDeg: number,
 ): ProjectedSetupGeometry {
-  const segments = computeSteererSegments(setup, htaDeg);
+  const segments = kinematics.steererSegments;
   const geometry: ProjectedSetupGeometry = {
     origin: projectPoint(view, segments.origin),
     dustEnd: projectPoint(view, segments.dustEnd),
@@ -316,12 +319,11 @@ function cockpitGeometryPoints(geom: ProjectedSetupGeometry): ProjectedPoint[] {
 export function computeStageBounds(
   view: ViewKey,
   setups: SetupInput[],
-  htaDeg: number,
   mode: BoundsMode,
 ): Bounds {
   const points: ProjectedPoint[] = [];
-  for (const { setup, kinematics } of setups) {
-    const geom = projectSetup(view, setup, kinematics, htaDeg);
+  for (const { kinematics } of setups) {
+    const geom = projectSetup(view, kinematics);
     points.push(...(mode === 'fit' ? fitGeometryPoints(geom) : cockpitGeometryPoints(geom)));
   }
   const raw = boundsFromPoints(points);
@@ -341,11 +343,10 @@ export function fitViewTransform(bounds: Bounds, aspect: number): ViewTransform 
 export function computeTransformForMode(
   view: ViewKey,
   setups: SetupInput[],
-  htaDeg: number,
   mode: BoundsMode,
   aspect: number,
 ): ViewTransform {
-  return fitViewTransform(computeStageBounds(view, setups, htaDeg, mode), aspect);
+  return fitViewTransform(computeStageBounds(view, setups, mode), aspect);
 }
 
 export function viewBoxFromTransform(transform: ViewTransform, aspect: number): ViewBox {

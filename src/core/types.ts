@@ -28,10 +28,43 @@ export interface CockpitSetup {
   integratedPresetId?: string;
 }
 
+export interface PrimaryBikeFrame {
+  name?: string;
+  stackMm: number;
+  reachMm: number;
+}
+
+export interface SecondaryBikeFrame extends PrimaryBikeFrame {
+  htaDeg: number;
+}
+
+export interface BikeFrames {
+  bike1: PrimaryBikeFrame;
+  bike2: SecondaryBikeFrame;
+}
+
+export interface BikeFramePreset {
+  id: string;
+  name: string;
+  stackMm: number;
+  reachMm: number;
+  htaDeg: number;
+  sourceUrl: string;
+  modelYearOrSku: string;
+  lastVerified: string;
+  sourceNote?: string;
+}
+
+export interface OriginOffset {
+  x: number;
+  y: number;
+}
+
 export interface ComparisonState {
   version: 1;
   htaDeg: number;
   setups: CockpitSetup[];
+  frames?: BikeFrames;
 }
 
 export interface Widths {
@@ -60,6 +93,7 @@ export interface SetupKinematics {
   hoods: Point3D;
   drops: Point3D;
   dropTail: Point3D;
+  steererSegments: SteererSegments;
 }
 
 export interface SteererSegments {
@@ -90,6 +124,10 @@ export interface NumericRange {
 
 export const RANGES = {
   htaDeg: { min: 65, max: 76, step: 0.5 },
+  frame: {
+    stackMm: { min: 450, max: 700, step: 1 },
+    reachMm: { min: 300, max: 520, step: 1 },
+  },
   stem: {
     lengthMm: { min: 40, max: 150, step: 5 },
     angleDeg: { min: -25, max: 35, step: 1 },
@@ -107,6 +145,7 @@ export const RANGES = {
   },
 } as const satisfies {
   htaDeg: NumericRange;
+  frame: Record<'stackMm' | 'reachMm', NumericRange>;
   stem: Record<keyof StemSpec, NumericRange>;
   bar: Record<Exclude<keyof HandlebarSpec, 'name' | 'widthMode'>, NumericRange>;
 };
@@ -155,3 +194,13 @@ export interface ExportBundleV1 {
   comparison: ComparisonState;
   userPresets: UserPreset[];
 }
+
+export interface ExportBundleV2 {
+  schema: 'coach-tommy-cockpit/export';
+  version: 2;
+  exportedAt: string;
+  comparison: ComparisonState;
+  userPresets: UserPreset[];
+}
+
+export type ExportBundle = ExportBundleV1 | ExportBundleV2;

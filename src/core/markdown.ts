@@ -1,4 +1,4 @@
-import { computeDelta, computeSetup } from './kinematics';
+import { computeComparisonKinematics, computeDelta } from './kinematics';
 import { formatFixed, formatNumber, formatSigned } from './format';
 import { summarizeDelta } from './summary';
 import type { CockpitSetup, ComparisonState, DeltaResult, PointDelta, SetupKinematics } from './types';
@@ -77,13 +77,27 @@ function deltaTable(deltas: Array<{ label: string; delta: DeltaResult }>): strin
 }
 
 export function toMarkdown(state: ComparisonState): string {
-  const kinematics = state.setups.map((setup) => computeSetup(setup, state.htaDeg));
+  const kinematics = computeComparisonKinematics(state);
   const lines: string[] = [
     '# Coach Tommy Cockpit — Handlebar & stem comparison',
     '',
-    `**Head tube angle:** ${formatNumber(state.htaDeg)}°`,
-    '',
   ];
+
+  if (state.frames) {
+    const bike1Title = state.frames.bike1.name?.trim() || 'Bike 1';
+    const bike2Title = state.frames.bike2.name?.trim() || 'Bike 2';
+    lines.push('**Alignment:** Bottom bracket (BB-aligned)');
+    lines.push(
+      `**Bike 1 (${bike1Title}):** Stack ${formatNumber(state.frames.bike1.stackMm)} mm · Reach ${formatNumber(state.frames.bike1.reachMm)} mm · HTA ${formatNumber(state.htaDeg)}°`,
+    );
+    lines.push(
+      `**Bike 2 (${bike2Title}):** Stack ${formatNumber(state.frames.bike2.stackMm)} mm · Reach ${formatNumber(state.frames.bike2.reachMm)} mm · HTA ${formatNumber(state.frames.bike2.htaDeg)}°`,
+    );
+    lines.push('');
+  } else {
+    lines.push(`**Head tube angle:** ${formatNumber(state.htaDeg)}°`);
+    lines.push('');
+  }
 
   state.setups.forEach((setup, index) => {
     const setupKinematics = kinematics[index];

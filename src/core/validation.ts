@@ -1,15 +1,20 @@
 import { RANGES } from './types';
 import type {
   BarGeometry,
+  BikeFrames,
   CockpitSetup,
   ComparisonState,
   HandlebarSpec,
   NumericRange,
+  PrimaryBikeFrame,
+  SecondaryBikeFrame,
   StemFitGeometry,
   StemSpec,
   UserPreset,
   WidthMode,
 } from './types';
+
+export const MAX_BIKE_NAME_LENGTH = 40;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -83,6 +88,32 @@ export function isValidSetup(value: unknown): value is CockpitSetup {
   return true;
 }
 
+function isValidBikeName(value: unknown): value is string | undefined {
+  if (value === undefined) return true;
+  if (typeof value !== 'string') return false;
+  return value.trim().length <= MAX_BIKE_NAME_LENGTH;
+}
+
+export function isValidPrimaryBikeFrame(value: unknown): value is PrimaryBikeFrame {
+  if (!isRecord(value)) return false;
+  return (
+    isValidBikeName(value.name) &&
+    inRange(value.stackMm, RANGES.frame.stackMm) &&
+    inRange(value.reachMm, RANGES.frame.reachMm)
+  );
+}
+
+export function isValidSecondaryBikeFrame(value: unknown): value is SecondaryBikeFrame {
+  if (!isValidPrimaryBikeFrame(value)) return false;
+  const record = value as unknown as Record<string, unknown>;
+  return inRange(record.htaDeg, RANGES.htaDeg);
+}
+
+export function isValidBikeFrames(value: unknown): value is BikeFrames {
+  if (!isRecord(value)) return false;
+  return isValidPrimaryBikeFrame(value.bike1) && isValidSecondaryBikeFrame(value.bike2);
+}
+
 export function isValidComparisonState(value: unknown): value is ComparisonState {
   if (!isRecord(value)) return false;
   if (value.version !== 1) return false;
@@ -93,6 +124,10 @@ export function isValidComparisonState(value: unknown): value is ComparisonState
   const ids = value.setups.map((setup) => (setup as CockpitSetup).id);
   if (ids[0] !== 'A' || ids[1] !== 'B') return false;
   if (ids.length === 3 && ids[2] !== 'C') return false;
+  if (value.frames !== undefined) {
+    if (!isValidBikeFrames(value.frames)) return false;
+    if (value.setups.length !== 3) return false;
+  }
   return true;
 }
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { computeDelta, computeSetup } from '../../core/kinematics';
+import { computeComparisonKinematics, computeDelta, computeSetup } from '../../core/kinematics';
+import type { ComparisonState } from '../../core/types';
 import { createDefaultScenario } from '../../data/defaultScenario';
 import {
   boxCandidates,
@@ -22,6 +23,7 @@ import {
   projectPoint,
   projectSetup,
   textBoxSize,
+  viewAriaLabel,
   viewBoxFromTransform,
   viewRelevantText,
   zoomViewTransform,
@@ -58,19 +60,19 @@ describe('orthographic projections', () => {
     if (!setupB) throw new Error('missing setup B');
     const kinematics = computeSetup(setupB, scenario.htaDeg);
 
-    const side = projectSetup('side', setupB, kinematics, scenario.htaDeg);
+    const side = projectSetup('side', kinematics);
     expect(side.mirrored).toBeNull();
     expectClose(side.hoods.x, 156.5525, 'side hoods x');
     expectClose(side.hoods.y, -42.0676, 'side hoods y');
 
-    const top = projectSetup('top', setupB, kinematics, scenario.htaDeg);
+    const top = projectSetup('top', kinematics);
     expectClose(top.hoods.x, 210, 'top hoods x');
     expectClose(top.hoods.y, -156.5525, 'top hoods y');
     expect(top.mirrored).not.toBeNull();
     expectClose(top.mirrored?.hoods.x ?? 0, -210, 'top mirrored hoods x');
     expectClose(top.mirrored?.hoods.y ?? 0, -156.5525, 'top mirrored hoods y');
 
-    const front = projectSetup('front', setupB, kinematics, scenario.htaDeg);
+    const front = projectSetup('front', kinematics);
     expectClose(front.hoods.x, 210, 'front hoods x');
     expectClose(front.hoods.y, -42.0676, 'front hoods y');
     expectClose(front.mirrored?.hoods.x ?? 0, -210, 'front mirrored hoods x');
@@ -81,7 +83,7 @@ describe('orthographic projections', () => {
     const setupA = scenario.setups[0];
     if (!setupA) throw new Error('missing setup A');
     const kinematics = computeSetup(setupA, scenario.htaDeg);
-    const side = projectSetup('side', setupA, kinematics, scenario.htaDeg);
+    const side = projectSetup('side', kinematics);
     expect(side.origin).toEqual({ x: 0, y: 0 });
     expectClose(side.dustEnd.x, -3.3381, 'dustEnd x');
     expectClose(side.spacersEnd.x, -6.6761, 'spacersEnd x');
@@ -94,10 +96,8 @@ describe('bounds and Fit / Zoom to cockpit transforms', () => {
   const inputs = defaultInputs();
 
   it('pads fit bounds by FIT_PADDING_MM around projected points', () => {
-    const sideFit = computeStageBounds('side', inputs, 70.5, 'fit');
-    const geoms = inputs.map(({ setup, kinematics }) =>
-      projectSetup('side', setup, kinematics, 70.5),
-    );
+    const sideFit = computeStageBounds('side', inputs, 'fit');
+    const geoms = inputs.map(({ kinematics }) => projectSetup('side', kinematics));
     const allPoints = geoms.flatMap((g) =>
       [
         g.origin,
@@ -125,8 +125,8 @@ describe('bounds and Fit / Zoom to cockpit transforms', () => {
   });
 
   it('zooms to cockpit with smaller bounds than fit', () => {
-    const fit = computeStageBounds('side', inputs, 70.5, 'fit');
-    const cockpit = computeStageBounds('side', inputs, 70.5, 'cockpit');
+    const fit = computeStageBounds('side', inputs, 'fit');
+    const cockpit = computeStageBounds('side', inputs, 'cockpit');
     expect(cockpit.minX).toBeGreaterThanOrEqual(fit.minX);
     expect(cockpit.maxX).toBeLessThanOrEqual(fit.maxX);
     expect(cockpit.minY).toBeGreaterThanOrEqual(fit.minY);
@@ -138,7 +138,7 @@ describe('bounds and Fit / Zoom to cockpit transforms', () => {
   it('produces equal-aspect viewBoxes that contain the padded bounds', () => {
     for (const view of ['side', 'top', 'front'] as const) {
       for (const aspect of [0.8, 1.05, 1.55, 2.1]) {
-        const bounds = computeStageBounds(view, inputs, 70.5, 'fit');
+        const bounds = computeStageBounds(view, inputs, 'fit');
         const transform = fitViewTransform(bounds, aspect);
         expect(transform.width).toBeGreaterThanOrEqual(bounds.maxX - bounds.minX - 1e-6);
         expect(transform.width).toBeGreaterThanOrEqual(
@@ -155,18 +155,71 @@ describe('bounds and Fit / Zoom to cockpit transforms', () => {
   });
 
   it('computeTransformForMode matches fit and cockpit bounds', () => {
-    const cockpit = computeTransformForMode('front', inputs, 70.5, 'cockpit', 1.55);
-    const bounds = computeStageBounds('front', inputs, 70.5, 'cockpit');
+    const cockpit = computeTransformForMode('front', inputs, 'cockpit', 1.55);
+    const bounds = computeStageBounds('front', inputs, 'cockpit');
     const box = viewBoxFromTransform(cockpit, 1.55);
     expect(box.minX).toBeLessThanOrEqual(bounds.minX + 1e-6);
     expect(box.minY + box.height).toBeGreaterThanOrEqual(bounds.maxY - 1e-6);
   });
 
   it('handles empty setups without NaN', () => {
-    const transform = computeTransformForMode('side', [], 70.5, 'fit', 1.2);
+    const transform = computeTransformForMode('side', [], 'fit', 1.2);
     expect(Number.isFinite(transform.centerX)).toBe(true);
     expect(Number.isFinite(transform.width)).toBe(true);
     expect(transform.width).toBeGreaterThan(0);
+  });
+
+  it('keeps two-bike BB-aligned bounds tight around cockpits (never stretched to BB 0,0)', () => {
+    const base = createDefaultScenario();
+    const state: ComparisonState = {
+      version: 1,
+      htaDeg: 70.5,
+      setups: [
+        base.setups[0]!,
+        base.setups[1]!,
+        {
+          id: 'C',
+          label: 'Fuji Jari 56',
+          stem: { lengthMm: 100, angleDeg: -6, spacersMm: 10, dustCapMm: 10, clampStackMm: 40 },
+          bar: {
+            widthMm: 380,
+            widthMode: 'hood-cc',
+            reachMm: 75,
+            dropMm: 128,
+            riseMm: 0,
+            flareDeg: 0,
+            backsweepDeg: 0,
+          },
+        },
+      ],
+      frames: {
+        bike1: { name: 'Terrel CF M', stackMm: 583, reachMm: 405 },
+        bike2: { name: 'Fuji Jari 56', stackMm: 592, reachMm: 379, htaDeg: 72 },
+      },
+    };
+
+    const kinematics = computeComparisonKinematics(state);
+    const twoBikeInputs: SetupInput[] = state.setups.map((setup, index) => ({
+      setup,
+      kinematics: kinematics[index]!,
+    }));
+
+    const sideA = projectSetup('side', kinematics[0]!);
+    const sideC = projectSetup('side', kinematics[2]!);
+    expectClose(sideA.origin.x, 405, 'Bike 1 origin x');
+    expectClose(sideA.origin.y, -583, 'Bike 1 origin y');
+    expectClose(sideC.origin.x, 379, 'Bike 2 origin x');
+    expectClose(sideC.origin.y, -592, 'Bike 2 origin y');
+    expectClose(sideC.steerer.x, 366.6393, 'Bike 2 72deg steerer x');
+    expectClose(sideC.steerer.y, -630.0423, 'Bike 2 72deg steerer y');
+
+    const fit = computeStageBounds('side', twoBikeInputs, 'fit');
+    const cockpit = computeStageBounds('side', twoBikeInputs, 'cockpit');
+    expect(fit.minX).toBeGreaterThan(250);
+    expect(fit.maxY).toBeLessThan(-400);
+    expect(fit.maxX - fit.minX).toBeLessThan(400);
+    expect(cockpit.minX).toBeGreaterThan(fit.minX);
+    expect(cockpit.maxX - cockpit.minX).toBeLessThan(fit.maxX - fit.minX);
   });
 });
 
@@ -221,7 +274,7 @@ describe('zoom, pan and clamping', () => {
     const beforeDelta = computeDelta(beforeA, beforeB);
 
     const inputs = defaultInputs();
-    const transform = computeTransformForMode('side', inputs, scenario.htaDeg, 'fit', 1.2);
+    const transform = computeTransformForMode('side', inputs, 'fit', 1.2);
     const zoomed = clampTransformZoom(zoomViewTransform(transform, 0.4, { x: 10, y: 10 }), transform);
     const panned = panViewTransform(zoomed, 35, -18);
     viewBoxFromTransform(panned, 1.2);
@@ -452,5 +505,12 @@ describe('readout text', () => {
     const lines = deltaReadoutLines({ dx: 12.3915, dy: -16.6481, dw: 0 }, 'B vs A');
     expect(lines[0]).toBe('B vs A: ΔX +12.4 longer · ΔY −16.6 lower');
     expect(lines[1]).toBe('ΔW 0.0 unchanged');
+  });
+
+  it('adds bottom-bracket context to SVG aria labels only in BB-aligned mode', () => {
+    expect(viewAriaLabel('side', false)).not.toContain('bottom bracket');
+    expect(viewAriaLabel('side', true)).toContain('aligned at bottom bracket');
+    expect(viewAriaLabel('top', true)).toContain('aligned at bottom bracket');
+    expect(viewAriaLabel('front', true)).toContain('aligned at bottom bracket');
   });
 });

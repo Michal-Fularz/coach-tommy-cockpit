@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { computeDelta, computeSetup, computeSteererSegments, normalizeWidths, TOPS_FRACTION } from './kinematics';
-import type { CockpitSetup, HandlebarSpec, SetupId, StemSpec } from './types';
+import {
+  computeComparisonKinematics,
+  computeDelta,
+  computeSetup,
+  computeSteererSegments,
+  normalizeWidths,
+  TOPS_FRACTION,
+} from './kinematics';
+import { summarizeDelta } from './summary';
+import type { CockpitSetup, ComparisonState, HandlebarSpec, SetupId, StemSpec } from './types';
 
 const TOL = 0.02;
 const DEG_TO_RAD = Math.PI / 180;
@@ -510,5 +518,117 @@ describe('Geometry sanity and delta invariants', () => {
     const cb = computeDelta(a, b);
     expectClose(ca.clamp.dx, -20, 'C clamp dx');
     expectClose(cb.clamp.dx, 10, 'B clamp dx');
+  });
+});
+
+describe('TC7 — two-bike BB-aligned comparison (Terrel CF M vs 2020 Fuji Jari Carbon 1.1 56)', () => {
+  const setupA = makeSetup({
+    id: 'A',
+    stem: { lengthMm: 90, angleDeg: -6, spacersMm: 10, dustCapMm: 10, clampStackMm: 40 },
+    bar: {
+      name: 'Zipp Service Course 70 XPLR 420',
+      widthMm: 420,
+      widthMode: 'hood-cc',
+      reachMm: 70,
+      dropMm: 115,
+      riseMm: 0,
+      flareDeg: 5,
+      backsweepDeg: 3,
+    },
+  });
+  const setupB = makeSetup({
+    id: 'B',
+    stem: { lengthMm: 100, angleDeg: -17, spacersMm: 10, dustCapMm: 10, clampStackMm: 40 },
+    bar: { ...setupA.bar },
+  });
+  const setupC = makeSetup({
+    id: 'C',
+    stem: { lengthMm: 100, angleDeg: -6, spacersMm: 10, dustCapMm: 10, clampStackMm: 40 },
+    bar: {
+      name: 'PRO PLT Compact 38 (2021)',
+      widthMm: 380,
+      widthMode: 'hood-cc',
+      reachMm: 75,
+      dropMm: 128,
+      riseMm: 0,
+      flareDeg: 0,
+      backsweepDeg: 0,
+    },
+  });
+
+  const twoBikeState: ComparisonState = {
+    version: 1,
+    htaDeg: 70.5,
+    setups: [setupA, setupB, { ...setupC, label: '2020 Fuji Jari Carbon 1.1 (Size 56)' }],
+    frames: {
+      bike1: { name: 'Propain Terrel CF (Size M)', stackMm: 583, reachMm: 405 },
+      bike2: { name: '2020 Fuji Jari Carbon 1.1 (Size 56)', stackMm: 592, reachMm: 379, htaDeg: 72 },
+    },
+  };
+
+  const [a, b, c] = computeComparisonKinematics(twoBikeState);
+
+  it('matches all BB-aligned coordinates for A, B, and C within ±0.02 mm', () => {
+    if (!a || !b || !c) throw new Error('missing TC7 kinematics');
+    expectPointClose(a.steerer, { x: 391.6477, y: 620.7057 }, 'A.steerer');
+    expectPointClose(a.clamp, { x: 479.161, y: 641.7157 }, 'A.clamp');
+    expectPointClose(a.tops, { x: 473.9726, y: 641.7157, z: 144.0 }, 'A.tops');
+    expectPointClose(a.hoods, { x: 549.161, y: 641.7157, z: 210.0 }, 'A.hoods');
+    expectPointClose(a.drops, { x: 519.161, y: 526.7157, z: 220.0612 }, 'A.drops');
+
+    expectPointClose(b.steerer, { x: 391.6477, y: 620.7057 }, 'B.steerer');
+    expectPointClose(b.clamp, { x: 491.5525, y: 625.0676 }, 'B.clamp');
+    expectPointClose(b.tops, { x: 486.3642, y: 625.0676, z: 144.0 }, 'B.tops');
+    expectPointClose(b.hoods, { x: 561.5525, y: 625.0676, z: 210.0 }, 'B.hoods');
+    expectPointClose(b.drops, { x: 531.5525, y: 510.0676, z: 220.0612 }, 'B.drops');
+
+    expectPointClose(c.steerer, { x: 366.6393, y: 630.0423 }, 'C.steerer');
+    expectPointClose(c.clamp, { x: 464.4541, y: 650.8334 }, 'C.clamp');
+    expectPointClose(c.tops, { x: 464.4541, y: 650.8334, z: 132.0 }, 'C.tops');
+    expectPointClose(c.hoods, { x: 539.4541, y: 650.8334, z: 190.0 }, 'C.hoods');
+    expectPointClose(c.drops, { x: 509.4541, y: 522.8334, z: 190.0 }, 'C.drops');
+  });
+
+  it('carries per-bike steererSegments shifted to each head-tube top origin', () => {
+    if (!a || !c) throw new Error('missing TC7 kinematics');
+    expectPointClose(a.steererSegments.origin, { x: 405, y: 583, z: 0 }, 'A.origin');
+    expectPointClose(c.steererSegments.origin, { x: 379, y: 592, z: 0 }, 'C.origin');
+    const cExpectedSegments = computeSteererSegments(setupC, 72, { x: 379, y: 592 });
+    expectPointClose(c.steererSegments.clampEnd, cExpectedSegments.clampEnd, 'C.clampEnd');
+  });
+
+  it('keeps B − A invariant vs single-bike TC6 and computes exact C − A deltas', () => {
+    if (!a || !b || !c) throw new Error('missing TC7 kinematics');
+    const singleBikeA = computeSetup(setupA, 70.5);
+    const singleBikeB = computeSetup(setupB, 70.5);
+    const singleDelta = computeDelta(singleBikeA, singleBikeB);
+    const ba = computeDelta(a, b);
+    const ca = computeDelta(a, c);
+
+    for (const key of ['clamp', 'tops', 'hoods', 'drops'] as const) {
+      expectClose(ba[key].dx, 12.3915, `B-A ${key} dx`);
+      expectClose(ba[key].dy, -16.6481, `B-A ${key} dy`);
+      expectClose(ba[key].dw, 0, `B-A ${key} dw`);
+      expect(ba[key].dx).toBeCloseTo(singleDelta[key].dx, 9);
+      expect(ba[key].dy).toBeCloseTo(singleDelta[key].dy, 9);
+      expect(ba[key].dw).toBeCloseTo(singleDelta[key].dw, 9);
+    }
+
+    expectClose(ca.clamp.dx, -14.7069, 'C-A clamp dx');
+    expectClose(ca.clamp.dy, 9.1177, 'C-A clamp dy');
+    expectClose(ca.clamp.dw, 0, 'C-A clamp dw');
+    expectClose(ca.tops.dx, -9.5186, 'C-A tops dx');
+    expectClose(ca.tops.dy, 9.1177, 'C-A tops dy');
+    expectClose(ca.tops.dw, -24.0, 'C-A tops dw');
+    expectClose(ca.hoods.dx, -9.7069, 'C-A hoods dx');
+    expectClose(ca.hoods.dy, 9.1177, 'C-A hoods dy');
+    expectClose(ca.hoods.dw, -40.0, 'C-A hoods dw');
+    expectClose(ca.drops.dx, -9.7069, 'C-A drops dx');
+    expectClose(ca.drops.dy, -3.8823, 'C-A drops dy');
+    expectClose(ca.drops.dw, -60.1224, 'C-A drops dw');
+
+    expect(summarizeDelta(ca)).toBe(
+      'Hoods move 10 mm shorter, 9 mm higher, and 40 mm narrower; drops sit 10 mm shorter, 4 mm lower, and 60 mm narrower.',
+    );
   });
 });

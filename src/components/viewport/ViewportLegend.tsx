@@ -44,13 +44,23 @@ function BaselinePill() {
   );
 }
 
+function BbAlignedBadge() {
+  return (
+    <span className="rounded-full border border-border-strong bg-bg px-2 py-px text-[10px] font-semibold uppercase tracking-wide text-muted">
+      Aligned at BB
+    </span>
+  );
+}
+
 export function ViewportLegend({
   setups,
   compact,
+  isBbAligned = false,
   className,
 }: {
   setups: CockpitSetup[];
   compact: boolean;
+  isBbAligned?: boolean;
   className?: string;
 }) {
   if (compact) {
@@ -77,6 +87,7 @@ export function ViewportLegend({
             </Fragment>
           );
         })}
+        {isBbAligned && <BbAlignedBadge />}
       </div>
     );
   }
@@ -101,6 +112,7 @@ export function ViewportLegend({
           </span>
         );
       })}
+      {isBbAligned && <BbAlignedBadge />}
     </div>
   );
 }

@@ -11,11 +11,17 @@ import {
   ScaleBar,
   SegmentLine,
 } from './BlueprintPrimitives';
-import { VIEW_ARIA_LABELS } from './svgHelpers';
+import { viewAriaLabel } from './svgHelpers';
 import type { Bounds, OrthoViewProps, ProjectedPoint } from './svgHelpers';
 
-export function FrontViewSvg({ setups, htaDeg, viewBox, pxPerMm, display }: OrthoViewProps) {
-  const model = useMemo(() => buildViewModel('front', setups, htaDeg), [setups, htaDeg]);
+export function FrontViewSvg({
+  setups,
+  viewBox,
+  pxPerMm,
+  display,
+  isBbAligned = false,
+}: OrthoViewProps) {
+  const model = useMemo(() => buildViewModel('front', setups), [setups]);
   const bounds = useMemo<Bounds>(
     () => ({
       minX: viewBox.minX,
@@ -39,7 +45,7 @@ export function FrontViewSvg({ setups, htaDeg, viewBox, pxPerMm, display }: Orth
       viewBox={`${viewBox.minX} ${viewBox.minY} ${viewBox.width} ${viewBox.height}`}
       preserveAspectRatio="xMidYMid meet"
       role="img"
-      aria-label={VIEW_ARIA_LABELS.front}
+      aria-label={viewAriaLabel('front', isBbAligned)}
       className="block h-full w-full"
     >
       <defs>
@@ -49,7 +55,7 @@ export function FrontViewSvg({ setups, htaDeg, viewBox, pxPerMm, display }: Orth
       </defs>
       <g clipPath="url(#clip-front)">
         <GridLayer viewBox={viewBox} pxPerMm={pxPerMm} />
-        <OriginCrosshair pxPerMm={pxPerMm} />
+        {!isBbAligned && <OriginCrosshair pxPerMm={pxPerMm} />}
         {model.entries.map(({ data, geometry }) => {
           const mirrored = geometry.mirrored;
           const rightPath: ProjectedPoint[] = [

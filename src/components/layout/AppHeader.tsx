@@ -25,6 +25,7 @@ const HTA_CHOICES: Array<{ value: number; label: string }> = [
 export interface AppHeaderProps {
   mode?: 'entry' | 'wizard' | 'compare';
   advancedMode?: boolean;
+  isBbAligned?: boolean;
   htaDeg: number;
   onSetHta: (value: number) => void;
   onShare: () => void;
@@ -45,6 +46,7 @@ const menuItemClass =
 export function AppHeader({
   mode = 'compare',
   advancedMode = false,
+  isBbAligned = false,
   htaDeg,
   onSetHta,
   onShare,
@@ -119,7 +121,7 @@ export function AppHeader({
               type="button"
               aria-haspopup="true"
               aria-expanded={htaOpen}
-              aria-label={`Head tube angle ${formatNumber(htaDeg, 1)} degrees — open quick presets`}
+              aria-label={`${isBbAligned ? 'Bike 1 head tube angle' : 'Head tube angle'} ${formatNumber(htaDeg, 1)} degrees — open quick presets`}
               onClick={() => {
                 setHtaOpen((prev) => !prev);
                 setMenuOpen(false);
@@ -131,7 +133,9 @@ export function AppHeader({
             </button>
             {htaOpen && (
               <div className="absolute right-0 top-full z-40 mt-1 w-52 rounded-xl border border-border-strong bg-card p-2 shadow-lg">
-                <div className="eyebrow px-2 pb-1 text-muted">Head tube angle</div>
+                <div className="eyebrow px-2 pb-1 text-muted">
+                  {isBbAligned ? 'Bike 1 head tube angle' : 'Head tube angle'}
+                </div>
                 {HTA_CHOICES.map((choice) => {
                   const active = Math.abs(htaDeg - choice.value) < 0.01;
                   return (
