@@ -1,5 +1,5 @@
 import { computeComparisonKinematics, computeDelta } from './kinematics';
-import { formatFixed, formatNumber, formatSigned } from './format';
+import { formatFixed, formatNumber, formatSigned, formatSweep } from './format';
 import { summarizeDelta } from './summary';
 import type { CockpitSetup, ComparisonState, DeltaResult, PointDelta, SetupKinematics } from './types';
 import type { WidthMode } from './types';
@@ -25,7 +25,7 @@ function describeSetup(setup: CockpitSetup, kinematics: SetupKinematics): string
   const lines = [
     `### ${setup.id} — ${setup.label}`,
     `- Stem: ${formatNumber(stem.lengthMm)} mm · ${formatNumber(stem.angleDeg)}° · ${formatNumber(stem.spacersMm)} mm spacers · ${formatNumber(stem.dustCapMm)} mm dust cap · ${formatNumber(stem.clampStackMm)} mm clamp stack`,
-    `- Handlebar: ${barName} — ${formatNumber(bar.widthMm)} mm ${WIDTH_MODE_LABEL[bar.widthMode]} · ${formatNumber(bar.reachMm)} mm reach · ${formatNumber(bar.dropMm)} mm drop · ${formatNumber(bar.riseMm)} mm rise · ${formatNumber(bar.flareDeg)}° flare · ${formatNumber(bar.backsweepDeg)}° backsweep`,
+    `- Handlebar: ${barName} — ${formatNumber(bar.widthMm)} mm ${WIDTH_MODE_LABEL[bar.widthMode]} · ${formatNumber(bar.reachMm)} mm reach · ${formatNumber(bar.dropMm)} mm drop · ${formatNumber(bar.riseMm)} mm rise · ${formatNumber(bar.flareDeg)}° flare · ${formatSweep(bar.backsweepDeg)}`,
     `- Widths: Hood C-C ${formatFixed(kinematics.widths.hoodCcMm)} mm · Drop C-C ${formatFixed(kinematics.widths.dropsCcMm)} mm · Drop O-O ${formatFixed(kinematics.widths.dropsOoMm)} mm`,
   ];
   return lines;

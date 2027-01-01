@@ -64,4 +64,22 @@ describe('toMarkdown', () => {
     expect(markdown).toContain('C vs A ΔX');
     expect(markdown).toContain('−9.7');
   });
+
+  it('formats backsweep, forward sweep, and zero sweep with plain words', () => {
+    const base = createDefaultScenario();
+    const state: ComparisonState = {
+      version: 1,
+      htaDeg: 71,
+      setups: [
+        { ...base.setups[0]!, bar: { ...base.setups[0]!.bar, backsweepDeg: 0 } },
+        { ...base.setups[1]!, bar: { ...base.setups[1]!.bar, backsweepDeg: -4 } },
+        { ...createGenericSetup('C'), bar: { ...createGenericSetup('C').bar, backsweepDeg: 3 } },
+      ],
+    };
+    const markdown = toMarkdown(state);
+    expect(markdown).toContain('0° sweep');
+    expect(markdown).toContain('4° forward sweep');
+    expect(markdown).toContain('3° backsweep');
+    expect(markdown).not.toContain('−4° backsweep');
+  });
 });

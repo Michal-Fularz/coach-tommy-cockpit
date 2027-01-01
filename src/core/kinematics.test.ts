@@ -347,25 +347,27 @@ describe('Extreme inputs', () => {
   it('handles extreme stem angles and HTA boundaries with finite values', () => {
     for (const htaDeg of [65, 76]) {
       for (const angleDeg of [-25, 35]) {
-        const k = computeSetup(
-          makeSetup({
-            stem: { lengthMm: 150, angleDeg, spacersMm: 60, dustCapMm: 30, clampStackMm: 55 },
-            bar: {
-              widthMm: 520,
-              widthMode: 'drop-cc',
-              reachMm: 115,
-              dropMm: 160,
-              riseMm: 60,
-              flareDeg: 30,
-              backsweepDeg: 15,
-            },
-          }),
-          htaDeg,
-        );
-        for (const point of [k.steerer, k.clamp, k.shoulder, k.tops, k.hoods, k.drops, k.dropTail]) {
-          expect(Number.isFinite(point.x)).toBe(true);
-          expect(Number.isFinite(point.y)).toBe(true);
-          expect(Number.isFinite(point.z)).toBe(true);
+        for (const backsweepDeg of [-10, 15]) {
+          const k = computeSetup(
+            makeSetup({
+              stem: { lengthMm: 150, angleDeg, spacersMm: 60, dustCapMm: 30, clampStackMm: 55 },
+              bar: {
+                widthMm: 520,
+                widthMode: 'drop-cc',
+                reachMm: 115,
+                dropMm: 160,
+                riseMm: 60,
+                flareDeg: 30,
+                backsweepDeg,
+              },
+            }),
+            htaDeg,
+          );
+          for (const point of [k.steerer, k.clamp, k.shoulder, k.tops, k.hoods, k.drops, k.dropTail]) {
+            expect(Number.isFinite(point.x)).toBe(true);
+            expect(Number.isFinite(point.y)).toBe(true);
+            expect(Number.isFinite(point.z)).toBe(true);
+          }
         }
       }
     }
@@ -394,6 +396,29 @@ describe('Extreme inputs', () => {
     expect(highRise.drops.z).toBeGreaterThan(highRise.hoods.z);
     expect(highRise.shoulder.x).toBeLessThan(highRise.clamp.x);
     expect(highRise.tops.x).toBeLessThan(highRise.clamp.x);
+  });
+
+  it('keeps shoulder strictly behind hoods at extreme -10° forward sweep (520 mm width, 50 mm reach)', () => {
+    const extreme = computeSetup(
+      makeSetup({
+        bar: {
+          widthMm: 520,
+          widthMode: 'hood-cc',
+          reachMm: 50,
+          dropMm: 120,
+          riseMm: 0,
+          flareDeg: 0,
+          backsweepDeg: -10,
+        },
+      }),
+      72,
+    );
+    expectClose(extreme.shoulder.x - extreme.clamp.x, 37.9103, 'max forward shoulder shift');
+    expectClose(extreme.tops.x - extreme.clamp.x, 22.7462, 'max forward tops shift');
+    expect(extreme.clamp.x).toBeLessThan(extreme.tops.x);
+    expect(extreme.tops.x).toBeLessThan(extreme.shoulder.x);
+    expect(extreme.shoulder.x).toBeLessThan(extreme.hoods.x);
+    expectClose(extreme.hoods.x - extreme.clamp.x, 50, 'hoods reach unchanged');
   });
 
   it('computes stack along steerer at boundaries', () => {
@@ -630,5 +655,69 @@ describe('TC7 — two-bike BB-aligned comparison (Terrel CF M vs 2020 Fuji Jari 
     expect(summarizeDelta(ca)).toBe(
       'Hoods move 10 mm shorter, 9 mm higher, and 40 mm narrower; drops sit 10 mm shorter, 4 mm lower, and 60 mm narrower.',
     );
+  });
+});
+
+describe('TC8 — forward-swept handlebar (Orbea Terra 2020 / PRO Discover Aero Carbon 40, −4°)', () => {
+  const setupA = makeSetup({
+    id: 'A',
+    stem: { lengthMm: 90, angleDeg: -8, spacersMm: 10, dustCapMm: 10, clampStackMm: 40 },
+    bar: {
+      name: 'Orbea OC1 All Road 42',
+      widthMm: 420,
+      widthMode: 'hood-cc',
+      reachMm: 80,
+      dropMm: 125,
+      riseMm: 0,
+      flareDeg: 12,
+      backsweepDeg: 0,
+    },
+  });
+  const setupB = makeSetup({
+    id: 'B',
+    stem: { lengthMm: 100, angleDeg: -8, spacersMm: 10, dustCapMm: 10, clampStackMm: 40 },
+    bar: {
+      name: 'PRO Discover Aero Carbon 40',
+      widthMm: 400,
+      widthMode: 'hood-cc',
+      reachMm: 72,
+      dropMm: 100,
+      riseMm: 0,
+      flareDeg: 12,
+      backsweepDeg: -4,
+    },
+  });
+
+  const a = computeSetup(setupA, 71);
+  const b = computeSetup(setupB, 71);
+  const delta = computeDelta(a, b);
+
+  it('matches all TC8 coordinates and forward-sweep shifts within ±0.02 mm', () => {
+    expectPointClose(b.clamp, { x: 85.14, y: 56.9016, z: 0 }, 'B.clamp');
+    expectPointClose(b.shoulder, { x: 95.9786, y: 56.9016, z: 200.0 }, 'B.shoulder');
+    expectPointClose(b.tops, { x: 91.6432, y: 56.9016, z: 138.0 }, 'B.tops');
+    expectPointClose(b.hoods, { x: 157.14, y: 56.9016, z: 200.0 }, 'B.hoods');
+    expectPointClose(b.drops, { x: 127.14, y: -43.0984, z: 221.2557 }, 'B.drops');
+
+    expectClose(b.shoulder.x - b.clamp.x, 10.8387, 'B forward shoulder shift');
+    expectClose(b.tops.x - b.clamp.x, 6.5032, 'B forward tops shift');
+  });
+
+  it('matches TC8 B − A deltas (Tops ΔX +16.3195 mm) while Hoods/Drops remain clamp-anchored', () => {
+    expectClose(delta.clamp.dx, 9.8163, 'clamp dx');
+    expectClose(delta.clamp.dy, 1.9081, 'clamp dy');
+    expectClose(delta.clamp.dw, 0, 'clamp dw');
+
+    expectClose(delta.tops.dx, 16.3195, 'tops dx');
+    expectClose(delta.tops.dy, 1.9081, 'tops dy');
+    expectClose(delta.tops.dw, -12.0, 'tops dw');
+
+    expectClose(delta.hoods.dx, 1.8163, 'hoods dx');
+    expectClose(delta.hoods.dy, 1.9081, 'hoods dy');
+    expectClose(delta.hoods.dw, -20.0, 'hoods dw');
+
+    expectClose(delta.drops.dx, 1.8163, 'drops dx');
+    expectClose(delta.drops.dy, 26.9081, 'drops dy');
+    expectClose(delta.drops.dw, -30.6278, 'drops dw');
   });
 });

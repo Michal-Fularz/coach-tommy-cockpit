@@ -103,7 +103,7 @@ describe('encodeState / decodeHash', () => {
             dropMm: 85,
             riseMm: -10,
             flareDeg: 0,
-            backsweepDeg: 0,
+            backsweepDeg: -10,
           },
         },
         {
@@ -189,6 +189,39 @@ describe('encodeState / decodeHash', () => {
     expect(decoded.setups[2]?.label).toBe('Fuji, Jari 56');
   });
 
+  it('round-trips negative forward sweep in #v=2 URLs and normalizes -0 to 0 on decode', () => {
+    const base = createDefaultScenario();
+    const state: ComparisonState = {
+      version: 1,
+      htaDeg: 71,
+      setups: [
+        { ...base.setups[0]!, bar: { ...base.setups[0]!.bar, backsweepDeg: 0 } },
+        { ...base.setups[1]!, bar: { ...base.setups[1]!.bar, backsweepDeg: -4 } },
+        {
+          ...createGenericSetup('C'),
+          label: 'Bike 2',
+          bar: { ...createGenericSetup('C').bar, backsweepDeg: -10 },
+        },
+      ],
+      frames: {
+        bike1: { stackMm: 575, reachMm: 385 },
+        bike2: { stackMm: 592, reachMm: 379, htaDeg: 72 },
+      },
+    };
+    const decoded = roundTrip(state);
+    expect(decoded.setups[1]?.bar.backsweepDeg).toBe(-4);
+    expect(decoded.setups[2]?.bar.backsweepDeg).toBe(-10);
+
+    const negZeroResult = decodeHash(
+      `#v=1&hta=70.5&a=90,-6,10,10,40,420,cc,70,115,0,5,-0&b=${DEFAULT_B_TOKEN}`,
+      createDefaultScenario(),
+    );
+    expect(negZeroResult.ok).toBe(true);
+    if (negZeroResult.ok) {
+      expect(Object.is(negZeroResult.state.setups[0]?.bar.backsweepDeg, 0)).toBe(true);
+    }
+  });
+
   it('defaults Setup C label to Bike 2 when #v=2 omits n2', () => {
     const base = createDefaultScenario();
     const state: ComparisonState = {
@@ -256,6 +289,9 @@ describe('decodeHash strict validation', () => {
     ['length out of range', `#v=1&hta=70.5&a=10,-6,10,10,40,420,cc,70,115,0,5,3&b=${DEFAULT_B_TOKEN}`],
     ['width out of range', `#v=1&hta=70.5&a=90,-6,10,10,40,999,cc,70,115,0,5,3&b=${DEFAULT_B_TOKEN}`],
     ['flare out of range', `#v=1&hta=70.5&a=90,-6,10,10,40,420,cc,70,115,0,40,3&b=${DEFAULT_B_TOKEN}`],
+    ['backsweep out of range low (-10.5)', `#v=1&hta=70.5&a=90,-6,10,10,40,420,cc,70,115,0,5,-10.5&b=${DEFAULT_B_TOKEN}`],
+    ['backsweep out of range low (-15)', `#v=1&hta=70.5&a=90,-6,10,10,40,420,cc,70,115,0,5,-15&b=${DEFAULT_B_TOKEN}`],
+    ['v2 backsweep out of range low (-10.5)', `#v=2&f1=583,405,70.5&f2=592,379,72&a=${DEFAULT_TOKEN}&b=${DEFAULT_B_TOKEN}&c=90,-6,10,10,40,420,cc,70,115,0,5,-10.5`],
     ['empty field', `#v=1&hta=70.5&a=90,,10,10,40,420,cc,70,115,0,5,3&b=${DEFAULT_B_TOKEN}`],
     ['encoded dash out of range', `#v=1&hta=70.5&a=%2D6,-6,10,10,40,420,cc,70,115,0,5,3&b=${DEFAULT_B_TOKEN}`],
     ['encoded whitespace token', `#v=1&hta=70.5&a=90,%206,10,10,40,420,cc,70,115,0,5,3&b=${DEFAULT_B_TOKEN}`],

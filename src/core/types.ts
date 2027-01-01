@@ -141,7 +141,7 @@ export const RANGES = {
     dropMm: { min: 85, max: 160, step: 1 },
     riseMm: { min: -10, max: 60, step: 1 },
     flareDeg: { min: 0, max: 30, step: 0.5 },
-    backsweepDeg: { min: 0, max: 15, step: 0.5 },
+    backsweepDeg: { min: -10, max: 15, step: 0.5 },
   },
 } as const satisfies {
   htaDeg: NumericRange;

@@ -33,7 +33,7 @@
 | `D` | Bar drop (mm) | `bar.dropMm` (85–160) |
 | `H` | Bar rise (mm) | `bar.riseMm` (−10…+60) |
 | `γ` | Bar flare (degrees) | `bar.flareDeg` (0–30) |
-| `β` | Bar backsweep (degrees) | `bar.backsweepDeg` (0–15) |
+| `β` | Bar top sweep (degrees; `+` = backsweep toward rider, `−` = forward sweep away from rider) | `bar.backsweepDeg` (−10…+15) |
 | `S_frame` | Frame stack from BB to head-tube top (mm, two-bike mode) | `frame.stackMm` (450–700, step 1) |
 | `R_frame` | Frame reach from BB to head-tube top (mm, two-bike mode) | `frame.reachMm` (300–520, step 1) |
 
@@ -146,7 +146,7 @@ Y_tops = Y_clamp + H
 Z_tops = z_cl + f_tops * u
 ```
 
-**Hoods** — forward hood/lever bend (bar reach is measured from the stem clamp centreline, independent of backsweep):
+**Hoods** — forward hood/lever bend (bar reach is measured from the stem clamp centreline, independent of top sweep):
 
 ```
 X_hoods = X_clamp + R
@@ -181,7 +181,7 @@ Sanity notes:
 
 - A `+10 mm` change in reach `R` moves both `X_hoods` and `X_drops` by exactly `+10.00 mm` (with all else equal).
 - A `+5°` flare increases `Z_drops` by `D * (tan(γ+5°) − tan γ)`; hood width is untouched.
-- Backsweep only affects shoulder/tops (not hoods/drops X); rise `H` shifts shoulders, tops, hoods and drops vertically by `H`; drop `D` shifts only drops.
+- Signed top sweep (`β ∈ [−10°, +15°]`) only affects `shoulder` and `tops` X (not `hoods`/`drops` X): positive `β` sweeps tops backward (`−X`, toward the rider) and negative `β` sweeps tops forward (`+X`, away from the rider). At the widest bar (`520 mm`, `u = 215 mm`) and shortest reach (`50 mm`), `β = −10°` gives `X_shoulder − X_clamp = +37.91 mm < 50 mm`, guaranteeing `X_shoulder < X_hoods` across the entire valid domain. Rise `H` shifts shoulders, tops, hoods and drops vertically by `H`; drop `D` shifts only drops.
 
 ## 6. Deltas (Setup other minus baseline A)
 
@@ -383,12 +383,38 @@ Deltas (`±0.02 mm`):
 
 Note: `B − A` is invariant vs TC6; `C vs A` summary: `"Hoods move 10 mm shorter, 9 mm higher, and 40 mm narrower; drops sit 10 mm shorter, 4 mm lower, and 60 mm narrower."`
 
+### TC8 — Forward-swept handlebar (Orbea Terra 2020 / PRO Discover Aero Carbon 40, −4°)
+
+Shared: `hta=71`, `dustCap=10`, `spacers=10`, `clampStack=40`, `rise=0`.
+- **A (Stock):** stem `90 / −8°`, Orbea OC1 All Road 42 (`420 hood-cc`, `80/125/0/12°/0°`).
+- **B (Upgraded):** stem `100 / −8°`, PRO Discover Aero Carbon 40 (`400 hood-cc`, `72/100/0/12°/−4°`, `4°` forward sweep).
+
+| Output | Setup A | Setup B |
+|---|---|---|
+| `steerer` (shared) | (−13.0227, 37.8207) | same |
+| `clamp` | (75.3237, 54.9936) | (85.1400, 56.9016) |
+| `shoulder` | (75.3237, 54.9936, 210.0000) | (95.9786, 56.9016, 200.0000) |
+| `tops` | (75.3237, 54.9936, 144.0000) | (91.6432, 56.9016, 138.0000) |
+| `hoods` | (155.3237, 54.9936, 210.0000) | (157.1400, 56.9016, 200.0000) |
+| `drops` | (125.3237, −70.0064, 236.5696) | (127.1400, −43.0984, 221.2557) |
+
+Deltas (`B − A`, `±0.02 mm`):
+
+| Point | ΔX | ΔY | ΔW |
+|---|---:|---:|---:|
+| Clamp | +9.8163 | +1.9081 | 0 |
+| Tops | +16.3195 | +1.9081 | −12.0000 |
+| Hoods | +1.8163 | +1.9081 | −20.0000 |
+| Drops | +1.8163 | +26.9081 | −30.6278 |
+
+Also assert `shoulder.x(B) − clamp.x(B) = +10.8387 mm` and `tops.x(B) − clamp.x(B) = +6.5032 mm` (forward sweep shift), and at extreme `−10°` forward sweep on `520 mm` width / `50 mm` reach assert `clamp.x < tops.x < shoulder.x < hoods.x` (`+22.7462` / `+37.9103` < `50.0000`).
+
 ### Additional required edge-case tests
 
 - **Width normalization:** `hood-cc` 400 with flare 0 → hood 400 / drops 400; `oo` 400 → hood 376.2 / hood O-O 400; `drop-cc` with flare 0 and drop arbitrary → hood = input; `oo` + flare → both offsets applied (`W_drops_cc = W_hood + 2D tanγ`); boundary input values 320 and 520.
 - **Clamp-zone cap:** `z_cl = min(45, 0.25w)` behaves on both sides of `w = 180` (e.g. `W_hood = 360` vs `W_hood = 340`), so `u = w − z_cl` and tops coordinates are correct.
 - **Extreme stems:** `angleDeg = −25` and `+35`; HTA boundaries 65° and 76°; verify finite values and expected horizontal/upward behavior (e.g. −17° at 73° exactly horizontal).
-- **Rise / drop / backsweep:** rise `+60` and `−10`; drop boundaries 85/160; backsweep 0° and 15°; flare 30°.
+- **Rise / drop / top sweep:** rise `+60` and `−10`; drop boundaries 85/160; top sweep `−10°` (forward), `0°`, and `+15°` (back); flare 30°.
 - **Clamp stack / dust cap / spacers:** boundaries 20, 55, 0, 30, 0, 60; `s = dust + spacers + clampStack/2`.
 - **Deltas:** identical setups → all deltas 0; swap A↔B negates all deltas; C−A computed independently of B.
 - **Summary:** zero-delta sentence, clamp-only fallback, hoods-unchanged/drops-differ, width-only, reach-only (no drops clause when rounded vectors identical), three-item Oxford comma, threshold exactly `0.5 mm` (meaningful).
@@ -397,7 +423,7 @@ Note: `B − A` is invariant vs TC6; `C vs A` summary: `"Hoods move 10 mm shorte
 ## 10. Implementation & verification checklist
 
 - [x] `src/core/kinematics.ts` exports `normalizeWidths`, `computeSetup`, `computeDelta`; constants live there (no magic numbers in components).
-- [x] `kinematics.test.ts` covers TC1–TC6 and all edge cases above at ±0.02 mm.
+- [x] `kinematics.test.ts` covers TC1–TC8 and all edge cases above at ±0.02 mm.
 - [x] `summary.test.ts` covers §8 rules + TC6 exact sentence.
 - [x] `svgHelpers.test.ts` covers fit/cockpit viewBox bounds, marker shape mapping, label/callout collision helpers and scale bar; viewport zoom/pan transforms never alter projected coordinates or deltas.
 - [x] Blueprint render contract: A circle/solid, B diamond/long-dash, C triangle/dotted; delta callouts match table values; tooltips show coordinates + delta; no colour-only encoding; visual acceptance per [`05 §11`](05-visual-direction.md#11-visual-acceptance-checklist).
