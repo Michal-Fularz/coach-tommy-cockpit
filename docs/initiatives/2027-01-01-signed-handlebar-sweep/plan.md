@@ -54,7 +54,7 @@
   - `formatSweepChip(backsweepDeg: number): string` in `src/core/format.ts` (`> 0` → `"3° back sweep"`, `< 0` → `"4° forward sweep"`, `|deg| < 0.05` → `"0° straight"`).
   - `formatSweepShort(backsweepDeg: number): string` in `src/core/format.ts` (`> 0` → `"3° back"`, `< 0` → `"4° forward"`, `|deg| < 0.05` → `"Straight (0°)"`).
 
-- [ ] **Step 1: Update `docs/04-kinematics-and-verification-spec.md` first (spec-first rule)**
+- [x] **Step 1: Update `docs/04-kinematics-and-verification-spec.md` first (spec-first rule)**
 
 Update `§2` symbol table (`β`: signed handlebar top sweep in degrees, `bar.backsweepDeg` `−10…+15`, `+` = backsweep toward rider, `−` = forward sweep away from rider), `§5` wording and sanity note (signed sweep shifts `shoulder`/`tops` in `−X` for backsweep and `+X` for forward sweep while `hoods`/`drops` stay anchored at `X_clamp + R`; at `−10°` on `520 mm` width / `50 mm` reach, `X_shoulder − X_clamp = +37.91 mm < 50 mm` so `X_shoulder < X_hoods` always holds), add **TC8 — Forward-swept handlebar (Orbea Terra / PRO Discover Aero Carbon 40, `−4°`)** in `§9` with full `A`/`B` coordinates and `B − A` deltas:
 - Shared: `hta=71`, `dustCap=10`, `spacers=10`, `clampStack=40`, `rise=0`.
@@ -64,7 +64,7 @@ Update `§2` symbol table (`β`: signed handlebar top sweep in degrees, `bar.bac
 - Expected `B − A` `Tops` delta: `ΔX +16.3195`, `ΔY +1.9081`, `ΔW −12.0000`.
 - Update `§9` edge-case bullet (`−10°` forward to `+15°` back) and `§10` checklist (`TC1–TC8`).
 
-- [ ] **Step 2: Write tests for formatters, TC8/boundary kinematics, SVG forward-sweep projections, Markdown, `#v=1`/`#v=2` URLs, JSON v1/v2 bundles, and reducer clamping**
+- [x] **Step 2: Write tests for formatters, TC8/boundary kinematics, SVG forward-sweep projections, Markdown, `#v=1`/`#v=2` URLs, JSON v1/v2 bundles, and reducer clamping**
 
 1. Create `src/core/format.test.ts`:
 ```ts
@@ -115,24 +115,24 @@ describe('sweep formatters', () => {
 7. In `src/state/comparison.test.ts`:
    - Add test verifying `SET_BAR_FIELD` (`backsweepDeg`) accepts `-4`, normalizes `-0` to positive `0`, and clamps `-15` to `-10` and `20` to `15`.
 
-- [ ] **Step 3: Run targeted tests to verify the new range/formatter/Markdown/URL/storage/reducer tests fail**
+- [x] **Step 3: Run targeted tests to verify the new range/formatter/Markdown/URL/storage/reducer tests fail**
 
 Run: `env -u NODE_ENV npx vitest run src/core/format.test.ts src/core/kinematics.test.ts src/core/markdown.test.ts src/core/urlCodec.test.ts src/data/storage.test.ts src/state/comparison.test.ts src/components/viewport/svgHelpers.test.ts`
 Expected: FAIL on formatter, range, Markdown, URL codec, storage, and reducer assertions (kinematics and `svgHelpers` tests already pass because `kinematics.ts` is sign-agnostic).
 
-- [ ] **Step 4: Implement range update, `-0` normalization, sweep formatters, and Markdown formatting**
+- [x] **Step 4: Implement range update, `-0` normalization, sweep formatters, and Markdown formatting**
 
 1. In `src/core/types.ts`: set `RANGES.bar.backsweepDeg` to `{ min: -10, max: 15, step: 0.5 }`.
 2. In `src/core/format.ts`: export `formatSweep(backsweepDeg: number): string`, `formatSweepChip(backsweepDeg: number): string`, and `formatSweepShort(backsweepDeg: number): string`. Round to 1 decimal (`const rounded = Math.round(backsweepDeg * 10) / 10;`); if `rounded === 0`, return `"0° sweep"` / `"0° straight"` / `"Straight (0°)"`; if `rounded > 0`, use `formatNumber(rounded)`; if `rounded < 0`, use `formatNumber(Math.abs(rounded))`.
 3. In `src/core/markdown.ts`: import `formatSweep` and replace `${formatNumber(bar.backsweepDeg)}° backsweep` with `${formatSweep(bar.backsweepDeg)}`.
 4. In `src/core/urlCodec.ts` (`parseNumber`) and `src/state/comparison.ts` (`clampValue`): normalize `-0` to `0` (`Object.is(value, -0) ? 0 : value`).
 
-- [ ] **Step 5: Run tests and purity check to verify Task 1 passes**
+- [x] **Step 5: Run tests and purity check to verify Task 1 passes**
 
 Run: `env -u NODE_ENV npx vitest run src/core/format.test.ts src/core/kinematics.test.ts src/core/markdown.test.ts src/core/urlCodec.test.ts src/data/storage.test.ts src/state/comparison.test.ts src/components/viewport/svgHelpers.test.ts && env -u NODE_ENV npm run check:purity`
 Expected: All tests PASS (including TC6 Markdown snapshot unchanged) and `check:purity` PASS.
 
-- [ ] **Step 6: Commit Task 1**
+- [x] **Step 6: Commit Task 1**
 
 ```bash
 git add docs/04-kinematics-and-verification-spec.md src/core/types.ts src/core/format.ts src/core/format.test.ts src/core/markdown.ts src/core/markdown.test.ts src/core/kinematics.test.ts src/core/urlCodec.ts src/core/urlCodec.test.ts src/data/storage.test.ts src/state/comparison.ts src/state/comparison.test.ts src/components/viewport/svgHelpers.test.ts
@@ -154,7 +154,7 @@ git commit -m "feat(core): support signed top sweep (-10 to +15 deg) with word f
 - Consumes: `RANGES.bar.backsweepDeg` (`min: -10`) from Task 1.
 - Produces: `pro-discover-aero-carbon-40` preset and `PRO_DISCOVER_AERO_CARBON_BAR` with `backsweepDeg: -4`.
 
-- [ ] **Step 1: Update & add failing tests for PRO Discover Aero Carbon 40 preset and Orbea Terra demo**
+- [x] **Step 1: Update & add failing tests for PRO Discover Aero Carbon 40 preset and Orbea Terra demo**
 
 1. In `src/data/presets.test.ts`:
    - In `'covers every width mode, flare, rise, backsweep, clamp-stack and integrated cockpit'`, also assert `expect(barSpecs.some((spec) => spec && spec.backsweepDeg < 0)).toBe(true)`.
@@ -162,12 +162,12 @@ git commit -m "feat(core): support signed top sweep (-10 to +15 deg) with word f
 2. In `src/data/defaultScenario.test.ts`:
    - In `'matches documented Orbea Terra specs and hand-verified deltas'`, assert `setupB.bar.backsweepDeg === -4`, `b.shoulder.x ≈ 95.9786`, `b.tops.x ≈ 91.6432`, `delta.tops.dx ≈ 16.3195`, `delta.tops.dy ≈ 1.9081`, `delta.tops.dw ≈ -12.0` (while `clamp`, `hoods`, `drops`, widths, and `summarizeDelta(delta)` stay unchanged).
 
-- [ ] **Step 2: Run targeted tests to verify they fail**
+- [x] **Step 2: Run targeted tests to verify they fail**
 
 Run: `env -u NODE_ENV npx vitest run src/data/presets.test.ts src/data/defaultScenario.test.ts`
 Expected: FAIL (`backsweepDeg` is still `0`, `delta.tops.dx` is `9.8163` instead of `16.3195`).
 
-- [ ] **Step 3: Update catalog preset, Orbea Terra scenario, and demo documentation**
+- [x] **Step 3: Update catalog preset, Orbea Terra scenario, and demo documentation**
 
 1. In `src/data/presets.ts`: update `pro-discover-aero-carbon-40` to `backsweepDeg: -4` and update `sourceNote` to: `'Official PRO page: 400 mm Hood C-C, 72 mm reach, 100 mm compact drop, 12° flare, 4° forward sweep, UD T700 carbon with Dyneema, 31.8 mm clamp. Aero top downslope not modelled (nominal 0 mm rise).'`.
 2. In `src/data/defaultScenario.ts`: update `PRO_DISCOVER_AERO_CARBON_BAR.backsweepDeg` to `-4`.
@@ -176,12 +176,12 @@ Expected: FAIL (`backsweepDeg` is still `0`, `delta.tops.dx` is `9.8163` instead
    - Update §3 table row to **`Top sweep`**: `0° (not published — nominal)` vs `4° forward (official PRO spec)`.
    - Update §4 hand-verified table with `shoulder` row (`(75.3237, 54.9936, 210.0000)` vs `(95.9786, 56.9016, 200.0000)`, `ΔX +20.6549`, `ΔY +1.9081`, `ΔW −20.0000`) and updated `tops` row (`(91.6432, 56.9016, 138.0000)`, `ΔX +16.3195`, `ΔY +1.9081`, `ΔW −12.0000`).
 
-- [ ] **Step 4: Run tests to verify Task 2 passes**
+- [x] **Step 4: Run tests to verify Task 2 passes**
 
 Run: `env -u NODE_ENV npx vitest run src/data/presets.test.ts src/data/defaultScenario.test.ts`
 Expected: PASS.
 
-- [ ] **Step 5: Commit Task 2**
+- [x] **Step 5: Commit Task 2**
 
 ```bash
 git add src/data/presets.ts src/data/defaultScenario.ts docs/demos/orbea-terra-2020.md src/data/presets.test.ts src/data/defaultScenario.test.ts
@@ -202,7 +202,7 @@ git commit -m "feat(data): model 4-deg forward sweep on PRO Discover Aero Carbon
   - `export interface TopSweepControlProps { value: number; onChange: (backsweepDeg: number) => void; }`
   - `export function TopSweepControl({ value, onChange }: TopSweepControlProps): JSX.Element`
 
-- [ ] **Step 1: Write failing tests in `src/components/controls/TopSweepControl.test.tsx`**
+- [x] **Step 1: Write failing tests in `src/components/controls/TopSweepControl.test.tsx`**
 
 Follow the `jsdom` + `createRoot` + `act` pattern from `NumericStepper.test.tsx` and pin every interaction including Review Focus items 1–3:
 1. Renders `Top sweep` group (`role="group"` with accessible name `Top sweep`), inline readout (`Straight (0°)` / `3° back` / `4° forward`), `Back` and `Forward` buttons (`aria-pressed`), and unsigned `Sweep angle` input (`4` when `value === -4`, never `−4`).
@@ -212,12 +212,12 @@ Follow the `jsdom` + `createRoot` + `act` pattern from `NumericStepper.test.tsx`
 5. **At `-4` (`4° forward`), clicking `Back` emits `4`; typing `6` + Enter while on `Forward` emits `-6`; pressing Escape reverts typed input without calling `onChange`; slider change to `7` while on `Forward` emits `-7`.**
 6. **External sync across zero:** re-rendering `3` → `-4` → `0` syncs `Forward` `aria-pressed="true"` at `-4`, preserves `Forward` at `0`, and clicking `+` at `0` emits `-0.5`.
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `env -u NODE_ENV npx vitest run src/components/controls/TopSweepControl.test.tsx`
 Expected: FAIL (`TopSweepControl.tsx` does not exist).
 
-- [ ] **Step 3: Implement `TopSweepControl` in `src/components/controls/TopSweepControl.tsx`**
+- [x] **Step 3: Implement `TopSweepControl` in `src/components/controls/TopSweepControl.tsx`**
 
 Implementation details:
 - Generate `labelId = useId()` for the group heading (`<span id={labelId}>Top sweep</span>`) and pass `role="group" aria-labelledby={labelId}` on the 2-button container (matching `WidthModeControl.tsx`).
@@ -235,12 +235,12 @@ Implementation details:
 - Direction click handler `handleDirection(nextDir)`: call `setZeroDirection(nextDir)`; compute `const nextValue = toSigned(nextDir, magnitude);`; only call `onChange(nextValue)` when `magnitude > 0 && nextValue !== value` (prevents redundant state updates on clicking the active direction or at `0°`).
 - Render `NumericStepper` with `label="Sweep angle"`, `unit="°"`, `value={magnitude}`, `min={0}`, `max={maxDeg}`, `step={RANGES.bar.backsweepDeg.step}`, `onChange={(nextMag) => onChange(toSigned(direction, nextMag))}`, and help text: `"Back sweeps tops toward the rider; forward sweeps tops away from the rider (hood reach stays measured from the clamp)."`.
 
-- [ ] **Step 4: Run test to verify Task 3 passes**
+- [x] **Step 4: Run test to verify Task 3 passes**
 
 Run: `env -u NODE_ENV npx vitest run src/components/controls/TopSweepControl.test.tsx`
 Expected: PASS (all 6 interaction tests pass).
 
-- [ ] **Step 5: Commit Task 3**
+- [x] **Step 5: Commit Task 3**
 
 ```bash
 git add src/components/controls/TopSweepControl.tsx src/components/controls/TopSweepControl.test.tsx
@@ -265,7 +265,7 @@ git commit -m "feat(controls): add word-based TopSweepControl (Back/Forward + un
 - Consumes: `TopSweepControl` from Task 3, `formatSweepChip` from Task 1.
 - Produces: Word-based sweep controls, search, and readouts across the entire app.
 
-- [ ] **Step 1: Wire `TopSweepControl` and `formatSweepChip` into controls and About dialog**
+- [x] **Step 1: Wire `TopSweepControl` and `formatSweepChip` into controls and About dialog**
 
 1. `src/components/controls/SetupEditor.tsx`:
    - Change `CollapsibleSection` subtitle from `"Rise and backsweep"` to `"Rise and top sweep"`.
@@ -284,14 +284,14 @@ git commit -m "feat(controls): add word-based TopSweepControl (Back/Forward + un
    - Update model assumption bullet (`:66-69`): `"Flare accumulates linearly over the full drop; top sweep (back or forward) shifts shoulders and tops only; rise lifts tops, hoods and drops together. Bar tilt and separate drop outsweep are not modelled."`
    - Update catalog provenance note (`:85`): change `(e.g. backsweep, integrated clamp stack)` to `(e.g. top sweep, integrated clamp stack)`.
 
-- [ ] **Step 2: Add App integration assertions in `src/App.test.tsx`**
+- [x] **Step 2: Add App integration assertions in `src/App.test.tsx`**
 
 Update the Orbea Terra (2020) demo test in `src/App.test.tsx` to assert:
 - `DeltaTable` renders `+16.3` in the `Tops` row.
 - Opening `Change Setup B handlebar` shows `4° forward sweep` in the handlebar picker, and expanding `"Customize handlebar numbers"` renders `TopSweepControl` with `Forward` pressed (`aria-pressed="true"`) and `Sweep angle` input value `"4"`.
 - Typing `"forward sweep"` in the handlebar picker search matches `PRO Discover Aero Carbon 40`.
 
-- [ ] **Step 3: Run all local gates**
+- [x] **Step 3: Run all local gates**
 
 Run:
 ```bash
@@ -299,7 +299,7 @@ env -u NODE_ENV npm run typecheck && env -u NODE_ENV npm run check:purity && env
 ```
 Expected: zero TypeScript errors, purity check green, all Vitest suites passing, Vite build green with zero warnings.
 
-- [ ] **Step 4: Visual QA via `agent-browser` on `npm run preview`**
+- [x] **Step 4: Visual QA via `agent-browser` on `npm run preview`**
 
 Start Vite preview (`npx vite preview --port 4173`), inspect via `agent-browser` at `1440×900` and `390×844`:
 - Open the **Orbea Terra (2020) bar & stem swap** demo from `EntryScreen`.
@@ -310,7 +310,7 @@ Start Vite preview (`npx vite preview --port 4173`), inspect via `agent-browser`
 - Check zero console errors, zero external network requests, zero horizontal overflow at `390×844`.
 - Stop preview server after QA.
 
-- [ ] **Step 5: Update traceability docs and commit Task 4**
+- [x] **Step 5: Update traceability docs and commit Task 4**
 
 Update `docs/README.md` (add `2027-01-01-signed-handlebar-sweep` to Initiatives and Traceability log), root `README.md` (`TC1–TC8`, signed top sweep note), and mark `docs/initiatives/2027-01-01-signed-handlebar-sweep/design.md` status as Implemented.
 

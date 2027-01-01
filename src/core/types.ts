@@ -17,6 +17,7 @@ export interface HandlebarSpec {
   dropMm: number;
   riseMm: number;
   flareDeg: number;
+  /** Top sweep in degrees (+ backsweep toward rider, − forward sweep away from rider). */
   backsweepDeg: number;
 }
 

@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { ExternalLink, Search, Trash2 } from 'lucide-react';
-import { formatNumber, formatSweepChip } from '../../core/format';
+import { formatNumber, formatSweep, formatSweepChip } from '../../core/format';
 import type {
   BarGeometry,
   CatalogPreset,
@@ -163,6 +163,7 @@ export function PresetPicker({
         preset.meta.sourceNote,
         'handlebar',
         preset.spec.backsweepDeg !== 0 ? formatSweepChip(preset.spec.backsweepDeg) : undefined,
+        preset.spec.backsweepDeg !== 0 ? formatSweep(preset.spec.backsweepDeg) : undefined,
       ),
   );
   const stems = CATALOG_PRESETS.filter(
@@ -179,6 +180,7 @@ export function PresetPicker({
         preset.meta.sourceNote,
         'integrated cockpit',
         preset.bar.backsweepDeg !== 0 ? formatSweepChip(preset.bar.backsweepDeg) : undefined,
+        preset.bar.backsweepDeg !== 0 ? formatSweep(preset.bar.backsweepDeg) : undefined,
       ),
   );
   const myPresets = userPresets.filter((preset) =>
@@ -188,6 +190,9 @@ export function PresetPicker({
       'my presets',
       preset.kind === 'handlebar' && preset.spec.backsweepDeg !== 0
         ? formatSweepChip(preset.spec.backsweepDeg)
+        : undefined,
+      preset.kind === 'handlebar' && preset.spec.backsweepDeg !== 0
+        ? formatSweep(preset.spec.backsweepDeg)
         : undefined,
     ),
   );

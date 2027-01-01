@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Check, ExternalLink, Search, SlidersHorizontal } from 'lucide-react';
-import { formatNumber, formatSweepChip } from '../../core/format';
+import { formatNumber, formatSweep, formatSweepChip } from '../../core/format';
 import { RANGES } from '../../core/types';
 import type {
   BarGeometry,
@@ -345,6 +345,7 @@ export function HandlebarSelector({
           preset.meta.modelYearOrSku,
           preset.meta.sourceNote,
           preset.spec.backsweepDeg !== 0 ? formatSweepChip(preset.spec.backsweepDeg) : undefined,
+          preset.spec.backsweepDeg !== 0 ? formatSweep(preset.spec.backsweepDeg) : undefined,
         ),
       ),
     [normalized],
@@ -358,6 +359,7 @@ export function HandlebarSelector({
             preset.name,
             'saved',
             preset.spec.backsweepDeg !== 0 ? formatSweepChip(preset.spec.backsweepDeg) : undefined,
+            preset.spec.backsweepDeg !== 0 ? formatSweep(preset.spec.backsweepDeg) : undefined,
           ),
       ),
     [userPresets, normalized],
@@ -372,6 +374,7 @@ export function HandlebarSelector({
               preset.meta.sourceNote,
               'integrated cockpit',
               preset.bar.backsweepDeg !== 0 ? formatSweepChip(preset.bar.backsweepDeg) : undefined,
+              preset.bar.backsweepDeg !== 0 ? formatSweep(preset.bar.backsweepDeg) : undefined,
             ),
           )
         : [],
@@ -514,7 +517,11 @@ export function HandlebarSelector({
                       Sets stem ({formatNumber(preset.stem.lengthMm)} mm /{' '}
                       {formatNumber(preset.stem.angleDeg)}°) + bar (
                       {formatNumber(preset.bar.widthMm)} {WIDTH_MODE_LABELS[preset.bar.widthMode]},{' '}
-                      {formatNumber(preset.bar.reachMm)}/{formatNumber(preset.bar.dropMm)})
+                      {formatNumber(preset.bar.reachMm)}/{formatNumber(preset.bar.dropMm)}
+                      {preset.bar.backsweepDeg !== 0
+                        ? `, ${formatSweepChip(preset.bar.backsweepDeg)}`
+                        : ''}
+                      )
                     </div>
                   </div>
                   <button

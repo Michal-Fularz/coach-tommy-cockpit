@@ -27,24 +27,26 @@ export interface TopSweepControlProps {
 
 export function TopSweepControl({ value, onChange }: TopSweepControlProps) {
   const labelId = useId();
+  const effectiveValue = Math.abs(value) < 0.05 ? 0 : value;
   const [zeroDirection, setZeroDirection] = useState<SweepDirection>(() =>
-    value < 0 ? 'forward' : 'back',
+    effectiveValue < 0 ? 'forward' : 'back',
   );
 
   useEffect(() => {
-    if (value < 0) setZeroDirection('forward');
-    else if (value > 0) setZeroDirection('back');
-  }, [value]);
+    if (effectiveValue < 0) setZeroDirection('forward');
+    else if (effectiveValue > 0) setZeroDirection('back');
+  }, [effectiveValue]);
 
-  const direction: SweepDirection = value < 0 ? 'forward' : value > 0 ? 'back' : zeroDirection;
-  const magnitude = Math.abs(value) < 1e-6 ? 0 : Math.abs(value);
+  const direction: SweepDirection =
+    effectiveValue < 0 ? 'forward' : effectiveValue > 0 ? 'back' : zeroDirection;
+  const magnitude = Math.abs(effectiveValue);
   const maxDeg = direction === 'forward' ? MAX_FORWARD_DEG : MAX_BACK_DEG;
 
   const handleDirectionClick = (nextDirection: SweepDirection) => {
     setZeroDirection(nextDirection);
     if (magnitude === 0) return;
     const nextValue = toSignedSweep(nextDirection, magnitude);
-    if (nextValue !== value) {
+    if (nextValue !== effectiveValue) {
       onChange(nextValue);
     }
   };

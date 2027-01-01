@@ -419,7 +419,7 @@ describe('JSON import validation and merge', () => {
         }),
       },
       {
-        label: 'comparison backsweep below -10 deg',
+        label: 'comparison backsweep below -10 deg (-11)',
         result: validateImportBundle({
           ...validBundle,
           comparison: {
@@ -431,6 +431,44 @@ describe('JSON import validation and merge', () => {
                 bar: { ...validBundle.comparison.setups[1]!.bar, backsweepDeg: -11 },
               },
             ],
+          },
+        }),
+      },
+      {
+        label: 'comparison backsweep below -10 deg (-10.5)',
+        result: validateImportBundle({
+          ...validBundle,
+          comparison: {
+            ...validBundle.comparison,
+            setups: [
+              validBundle.comparison.setups[0]!,
+              {
+                ...validBundle.comparison.setups[1]!,
+                bar: { ...validBundle.comparison.setups[1]!.bar, backsweepDeg: -10.5 },
+              },
+            ],
+          },
+        }),
+      },
+      {
+        label: 'v2 comparison backsweep below -10 deg (-10.5 on setup C)',
+        result: validateImportBundle({
+          ...validBundle,
+          version: 2,
+          comparison: {
+            ...validBundle.comparison,
+            setups: [
+              validBundle.comparison.setups[0]!,
+              validBundle.comparison.setups[1]!,
+              {
+                ...createGenericSetup('C'),
+                bar: { ...createGenericSetup('C').bar, backsweepDeg: -10.5 },
+              },
+            ],
+            frames: {
+              bike1: { stackMm: 583, reachMm: 405 },
+              bike2: { stackMm: 592, reachMm: 379, htaDeg: 72 },
+            },
           },
         }),
       },

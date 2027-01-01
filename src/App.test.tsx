@@ -159,6 +159,14 @@ describe('App guided entry, 4-step wizard, and quiet compare flow', () => {
     expect(dialog!.textContent).toContain('PRO Discover Aero Carbon 40');
     expect(dialog!.textContent).not.toContain('Zipp Service Course 70 XPLR 42');
 
+    // One-word "backsweep" search also matches Coefficient RR 38 (12° back sweep)
+    act(() => {
+      setter?.call(searchInput, 'backsweep');
+      searchInput!.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    expect(dialog!.textContent).toContain('Coefficient RR 38');
+    expect(dialog!.querySelector('button[aria-pressed="true"]')).toBeNull();
+
     act(() => {
       findButton(dialog!, /Customize handlebar numbers/).click();
     });

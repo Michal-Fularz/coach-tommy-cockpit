@@ -173,4 +173,15 @@ describe('TopSweepControl', () => {
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(onChange).toHaveBeenCalledWith(-0.5);
   });
+
+  it('treats sub-0.05° imported values consistently as straight (0°) across header, toggle, and input', () => {
+    const { onChange, getElements } = render(-0.04);
+    const els = getElements();
+    expect(container?.textContent).toContain('Straight (0°)');
+    expect(els.backBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(els.forwardBtn.getAttribute('aria-pressed')).toBe('false');
+    expect(els.input.value).toBe('0');
+    act(() => els.backBtn.click());
+    expect(onChange).not.toHaveBeenCalled();
+  });
 });
