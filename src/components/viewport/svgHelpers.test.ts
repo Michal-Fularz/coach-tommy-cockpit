@@ -221,6 +221,63 @@ describe('bounds and Fit / Zoom to cockpit transforms', () => {
     expect(cockpit.minX).toBeGreaterThan(fit.minX);
     expect(cockpit.maxX - cockpit.minX).toBeLessThan(fit.maxX - fit.minX);
   });
+
+  it('projects forward-swept tops monotonically forward in Top/Side views, leaves Front unchanged, and keeps bounds enclosing shoulder/tops', () => {
+    const base = createDefaultScenario();
+    const straightSetup = {
+      ...base.setups[0]!,
+      bar: {
+        widthMm: 520,
+        widthMode: 'hood-cc' as const,
+        reachMm: 50,
+        dropMm: 120,
+        riseMm: 0,
+        flareDeg: 0,
+        backsweepDeg: 0,
+      },
+    };
+    const forwardSetup = {
+      ...base.setups[1]!,
+      bar: {
+        ...straightSetup.bar,
+        backsweepDeg: -10,
+      },
+    };
+
+    const kStraight = computeSetup(straightSetup, 72);
+    const kForward = computeSetup(forwardSetup, 72);
+
+    const topFwd = projectSetup('top', kForward);
+    expect(topFwd.clamp.y).toBeGreaterThan(topFwd.tops.y);
+    expect(topFwd.tops.y).toBeGreaterThan(topFwd.shoulder.y);
+    expect(topFwd.shoulder.y).toBeGreaterThan(topFwd.hoods.y);
+
+    const sideFwd = projectSetup('side', kForward);
+    expect(sideFwd.clamp.x).toBeLessThan(sideFwd.tops.x);
+    expect(sideFwd.tops.x).toBeLessThan(sideFwd.shoulder.x);
+    expect(sideFwd.shoulder.x).toBeLessThan(sideFwd.hoods.x);
+
+    const frontStraight = projectSetup('front', kStraight);
+    const frontFwd = projectSetup('front', kForward);
+    expectClose(frontFwd.shoulder.x, frontStraight.shoulder.x, 'front shoulder x unchanged');
+    expectClose(frontFwd.tops.x, frontStraight.tops.x, 'front tops x unchanged');
+    expectClose(frontFwd.hoods.x, frontStraight.hoods.x, 'front hoods x unchanged');
+
+    const inputs: SetupInput[] = [{ setup: forwardSetup, kinematics: kForward }];
+    for (const mode of ['fit', 'cockpit'] as const) {
+      const topBounds = computeStageBounds('top', inputs, mode);
+      expect(topFwd.shoulder.y).toBeGreaterThanOrEqual(topBounds.minY);
+      expect(topFwd.shoulder.y).toBeLessThanOrEqual(topBounds.maxY);
+      expect(topFwd.tops.y).toBeGreaterThanOrEqual(topBounds.minY);
+      expect(topFwd.tops.y).toBeLessThanOrEqual(topBounds.maxY);
+
+      const sideBounds = computeStageBounds('side', inputs, mode);
+      expect(sideFwd.shoulder.x).toBeGreaterThanOrEqual(sideBounds.minX);
+      expect(sideFwd.shoulder.x).toBeLessThanOrEqual(sideBounds.maxX);
+      expect(sideFwd.tops.x).toBeGreaterThanOrEqual(sideBounds.minX);
+      expect(sideFwd.tops.x).toBeLessThanOrEqual(sideBounds.maxX);
+    }
+  });
 });
 
 describe('zoom, pan and clamping', () => {

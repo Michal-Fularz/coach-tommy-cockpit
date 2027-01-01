@@ -86,6 +86,15 @@ describe('user preset validation and ids', () => {
     expect(
       isValidUserPreset({ ...makeBarPreset(), spec: { ...BAR_SPEC, widthMode: 'bad' } }),
     ).toBe(false);
+    expect(
+      isValidUserPreset({ ...makeBarPreset(), spec: { ...BAR_SPEC, backsweepDeg: -4 } }),
+    ).toBe(true);
+    expect(
+      isValidUserPreset({ ...makeBarPreset(), spec: { ...BAR_SPEC, backsweepDeg: -10 } }),
+    ).toBe(true);
+    expect(
+      isValidUserPreset({ ...makeBarPreset(), spec: { ...BAR_SPEC, backsweepDeg: -11 } }),
+    ).toBe(false);
     expect(isValidUserPreset(null)).toBe(false);
     expect(isValidUserPreset([])).toBe(false);
   });
@@ -258,6 +267,48 @@ describe('JSON export bundle', () => {
     expect(parsed.comparison).toEqual(state);
     expect(parsed.comparison.frames).not.toBe(bundle.comparison.frames);
   });
+
+  it('round-trips valid forward-swept bars in both JSON v1 and JSON v2 export bundles', () => {
+    const base = createDefaultScenario();
+    const v1State: ComparisonState = {
+      ...base,
+      setups: [
+        base.setups[0]!,
+        { ...base.setups[1]!, bar: { ...base.setups[1]!.bar, backsweepDeg: -4 } },
+      ],
+    };
+    const v1Bundle = createExportBundle(v1State, [], now);
+    expect(v1Bundle.version).toBe(1);
+    const v1Parsed = parseImportText(serializeExportBundle(v1Bundle));
+    expect(v1Parsed.ok).toBe(true);
+    if (v1Parsed.ok) {
+      expect(v1Parsed.comparison.setups[1]?.bar.backsweepDeg).toBe(-4);
+    }
+
+    const v2State: ComparisonState = {
+      ...v1State,
+      setups: [
+        ...v1State.setups,
+        {
+          ...createGenericSetup('C'),
+          label: 'Fuji Jari 56',
+          bar: { ...createGenericSetup('C').bar, backsweepDeg: -10 },
+        },
+      ],
+      frames: {
+        bike1: { name: 'Terrel CF M', stackMm: 583, reachMm: 405 },
+        bike2: { name: 'Fuji Jari 56', stackMm: 592, reachMm: 379, htaDeg: 72 },
+      },
+    };
+    const v2Bundle = createExportBundle(v2State, [], now);
+    expect(v2Bundle.version).toBe(2);
+    const v2Parsed = parseImportText(serializeExportBundle(v2Bundle));
+    expect(v2Parsed.ok).toBe(true);
+    if (v2Parsed.ok) {
+      expect(v2Parsed.comparison.setups[1]?.bar.backsweepDeg).toBe(-4);
+      expect(v2Parsed.comparison.setups[2]?.bar.backsweepDeg).toBe(-10);
+    }
+  });
 });
 
 describe('JSON import validation and merge', () => {
@@ -365,6 +416,60 @@ describe('JSON import validation and merge', () => {
         result: validateImportBundle({
           ...validBundle,
           comparison: { ...validBundle.comparison, setups: [validBundle.comparison.setups[0]] },
+        }),
+      },
+      {
+        label: 'comparison backsweep below -10 deg (-11)',
+        result: validateImportBundle({
+          ...validBundle,
+          comparison: {
+            ...validBundle.comparison,
+            setups: [
+              validBundle.comparison.setups[0]!,
+              {
+                ...validBundle.comparison.setups[1]!,
+                bar: { ...validBundle.comparison.setups[1]!.bar, backsweepDeg: -11 },
+              },
+            ],
+          },
+        }),
+      },
+      {
+        label: 'comparison backsweep below -10 deg (-10.5)',
+        result: validateImportBundle({
+          ...validBundle,
+          comparison: {
+            ...validBundle.comparison,
+            setups: [
+              validBundle.comparison.setups[0]!,
+              {
+                ...validBundle.comparison.setups[1]!,
+                bar: { ...validBundle.comparison.setups[1]!.bar, backsweepDeg: -10.5 },
+              },
+            ],
+          },
+        }),
+      },
+      {
+        label: 'v2 comparison backsweep below -10 deg (-10.5 on setup C)',
+        result: validateImportBundle({
+          ...validBundle,
+          version: 2,
+          comparison: {
+            ...validBundle.comparison,
+            setups: [
+              validBundle.comparison.setups[0]!,
+              validBundle.comparison.setups[1]!,
+              {
+                ...createGenericSetup('C'),
+                bar: { ...createGenericSetup('C').bar, backsweepDeg: -10.5 },
+              },
+            ],
+            frames: {
+              bike1: { stackMm: 583, reachMm: 405 },
+              bike2: { stackMm: 592, reachMm: 379, htaDeg: 72 },
+            },
+          },
         }),
       },
       {

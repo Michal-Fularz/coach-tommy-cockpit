@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Check, ExternalLink, Search, SlidersHorizontal } from 'lucide-react';
-import { formatNumber } from '../../core/format';
+import { formatNumber, formatSweep, formatSweepChip } from '../../core/format';
 import { RANGES } from '../../core/types';
 import type {
   BarGeometry,
@@ -24,6 +24,7 @@ import {
 } from '../../data/standardStems';
 import { CollapsibleSection } from './AdvancedPanel';
 import { NumericStepper } from './NumericStepper';
+import { TopSweepControl } from './TopSweepControl';
 import { WidthModeControl } from './WidthModeControl';
 
 type CatalogHandlebarPreset = Extract<CatalogPreset, { kind: 'handlebar' }>;
@@ -339,7 +340,13 @@ export function HandlebarSelector({
   const bars = useMemo(
     () =>
       CATALOG_BARS.filter((preset) =>
-        matches(preset.meta.name, preset.meta.modelYearOrSku, preset.meta.sourceNote),
+        matches(
+          preset.meta.name,
+          preset.meta.modelYearOrSku,
+          preset.meta.sourceNote,
+          preset.spec.backsweepDeg !== 0 ? formatSweepChip(preset.spec.backsweepDeg) : undefined,
+          preset.spec.backsweepDeg !== 0 ? formatSweep(preset.spec.backsweepDeg) : undefined,
+        ),
       ),
     [normalized],
   );
@@ -347,7 +354,13 @@ export function HandlebarSelector({
     () =>
       userPresets.filter(
         (preset): preset is UserHandlebarPreset =>
-          preset.kind === 'handlebar' && matches(preset.name, 'saved'),
+          preset.kind === 'handlebar' &&
+          matches(
+            preset.name,
+            'saved',
+            preset.spec.backsweepDeg !== 0 ? formatSweepChip(preset.spec.backsweepDeg) : undefined,
+            preset.spec.backsweepDeg !== 0 ? formatSweep(preset.spec.backsweepDeg) : undefined,
+          ),
       ),
     [userPresets, normalized],
   );
@@ -360,6 +373,8 @@ export function HandlebarSelector({
               preset.meta.modelYearOrSku,
               preset.meta.sourceNote,
               'integrated cockpit',
+              preset.bar.backsweepDeg !== 0 ? formatSweepChip(preset.bar.backsweepDeg) : undefined,
+              preset.bar.backsweepDeg !== 0 ? formatSweep(preset.bar.backsweepDeg) : undefined,
             ),
           )
         : [],
@@ -376,6 +391,7 @@ export function HandlebarSelector({
           {formatNumber(bar.widthMm)} mm {WIDTH_MODE_LABELS[bar.widthMode]} ·{' '}
           {formatNumber(bar.reachMm)}/{formatNumber(bar.dropMm)} reach/drop ·{' '}
           {formatNumber(bar.flareDeg)}° flare
+          {bar.backsweepDeg !== 0 ? ` · ${formatSweepChip(bar.backsweepDeg)}` : ''}
         </span>
       </div>
 
@@ -414,6 +430,9 @@ export function HandlebarSelector({
                       {formatNumber(preset.spec.widthMm)} {WIDTH_MODE_LABELS[preset.spec.widthMode]}{' '}
                       · {formatNumber(preset.spec.reachMm)}/{formatNumber(preset.spec.dropMm)} ·{' '}
                       {formatNumber(preset.spec.flareDeg)}° flare
+                      {preset.spec.backsweepDeg !== 0
+                        ? ` · ${formatSweepChip(preset.spec.backsweepDeg)}`
+                        : ''}
                     </div>
                   </div>
                   {active && <Check size={16} className="shrink-0 text-teal" aria-hidden="true" />}
@@ -441,6 +460,9 @@ export function HandlebarSelector({
                     Reach {formatNumber(preset.spec.reachMm)} · Drop{' '}
                     {formatNumber(preset.spec.dropMm)} · Flare {formatNumber(preset.spec.flareDeg)}°
                     {preset.spec.riseMm !== 0 ? ` · Rise ${formatNumber(preset.spec.riseMm)}` : ''}
+                    {preset.spec.backsweepDeg !== 0
+                      ? ` · ${formatSweepChip(preset.spec.backsweepDeg)}`
+                      : ''}
                     {' · '}
                     <a
                       href={preset.meta.sourceUrl}
@@ -495,7 +517,11 @@ export function HandlebarSelector({
                       Sets stem ({formatNumber(preset.stem.lengthMm)} mm /{' '}
                       {formatNumber(preset.stem.angleDeg)}°) + bar (
                       {formatNumber(preset.bar.widthMm)} {WIDTH_MODE_LABELS[preset.bar.widthMode]},{' '}
-                      {formatNumber(preset.bar.reachMm)}/{formatNumber(preset.bar.dropMm)})
+                      {formatNumber(preset.bar.reachMm)}/{formatNumber(preset.bar.dropMm)}
+                      {preset.bar.backsweepDeg !== 0
+                        ? `, ${formatSweepChip(preset.bar.backsweepDeg)}`
+                        : ''}
+                      )
                     </div>
                   </div>
                   <button
@@ -527,7 +553,7 @@ export function HandlebarSelector({
 
       <CollapsibleSection
         title="Customize handlebar numbers"
-        subtitle="Enter custom width, reach, drop, flare, rise, backsweep"
+        subtitle="Enter custom width, reach, drop, flare, rise, top sweep"
       >
         <div className="space-y-3">
           <NumericStepper
@@ -576,13 +602,8 @@ export function HandlebarSelector({
             step={RANGES.bar.riseMm.step}
             onChange={(value) => onSetBarField('riseMm', value)}
           />
-          <NumericStepper
-            label="Backsweep"
-            unit="°"
+          <TopSweepControl
             value={bar.backsweepDeg}
-            min={RANGES.bar.backsweepDeg.min}
-            max={RANGES.bar.backsweepDeg.max}
-            step={RANGES.bar.backsweepDeg.step}
             onChange={(value) => onSetBarField('backsweepDeg', value)}
           />
         </div>

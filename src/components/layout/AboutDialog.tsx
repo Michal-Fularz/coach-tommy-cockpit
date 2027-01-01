@@ -65,9 +65,9 @@ export function AboutDialog({ open, onClose }: { open: boolean; onClose: () => v
               inputs subtract 23.8 mm (grip-tube OD); drop-end inputs subtract 2 × drop × tan(flare).
             </li>
             <li>
-              Flare accumulates linearly over the full drop; backsweep shifts shoulders/tops only;
-              rise lifts tops, hoods and drops together. Bar tilt and separate drop outsweep are
-              not modelled.
+              Flare accumulates linearly over the full drop; top sweep (back or forward) shifts
+              shoulders and tops only; rise lifts tops, hoods and drops together. Bar tilt and
+              separate drop outsweep are not modelled.
             </li>
             <li>
               Integrated cockpits are fixed presets using the brand&apos;s effective stem
@@ -82,7 +82,7 @@ export function AboutDialog({ open, onClose }: { open: boolean; onClose: () => v
             Catalog entries (handlebars, stems, integrated cockpits, and bike frame presets) carry
             a source link, model year/SKU, and verification date. Numbers are nominal starting
             points — measure your own parts before ordering, cutting a steerer or torquing a
-            carbon bar. Where a manufacturer does not publish a value (e.g. backsweep, integrated
+            carbon bar. Where a manufacturer does not publish a value (e.g. top sweep, integrated
             clamp stack), the preset note says so and uses a nominal value. The 2023 Accent
             Cyclone Disc frame preset provides verified frame geometry only; Accent&apos;s
             integrated cockpit stays omitted from the cockpit catalog because its effective stem

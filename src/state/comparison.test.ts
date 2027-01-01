@@ -362,6 +362,21 @@ describe('copy, swap and third setup lifecycle', () => {
     const badHta = { ...createDefaultScenario(), htaDeg: Number.NaN };
     expect(apply(state, { type: 'LOAD_STATE', state: badHta })).toBe(state);
   });
+
+  it('SET_BAR_FIELD backsweepDeg accepts forward sweep, normalizes -0, and clamps to [-10, +15]', () => {
+    let state = createDefaultScenario();
+    state = apply(state, { type: 'SET_BAR_FIELD', setupId: 'B', field: 'backsweepDeg', value: -4 });
+    expect(requireSetup(state, 'B').bar.backsweepDeg).toBe(-4);
+
+    state = apply(state, { type: 'SET_BAR_FIELD', setupId: 'B', field: 'backsweepDeg', value: -15 });
+    expect(requireSetup(state, 'B').bar.backsweepDeg).toBe(-10);
+
+    state = apply(state, { type: 'SET_BAR_FIELD', setupId: 'B', field: 'backsweepDeg', value: 20 });
+    expect(requireSetup(state, 'B').bar.backsweepDeg).toBe(15);
+
+    state = apply(state, { type: 'SET_BAR_FIELD', setupId: 'B', field: 'backsweepDeg', value: -0 });
+    expect(Object.is(requireSetup(state, 'B').bar.backsweepDeg, 0)).toBe(true);
+  });
 });
 
 describe('deriveComparison selector', () => {

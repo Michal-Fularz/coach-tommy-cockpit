@@ -103,7 +103,8 @@ export interface DerivedComparisonData {
 
 function clampValue(value: number, range: NumericRange): number | null {
   if (!Number.isFinite(value)) return null;
-  return Math.min(range.max, Math.max(range.min, value));
+  const clamped = Math.min(range.max, Math.max(range.min, value));
+  return Object.is(clamped, -0) ? 0 : clamped;
 }
 
 function cloneSetup(setup: CockpitSetup): CockpitSetup {

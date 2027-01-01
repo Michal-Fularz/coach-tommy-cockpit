@@ -126,7 +126,7 @@ describe('App guided entry, 4-step wizard, and quiet compare flow', () => {
     expect(el.querySelector('aside')).toBeNull();
   });
 
-  it('opens the ready-made Orbea Terra (2020) bar & stem swap example with exact verified deltas', () => {
+  it('opens the ready-made Orbea Terra (2020) bar & stem swap example with exact verified deltas and forward-sweep UI', () => {
     const el = mountApp();
     act(() => {
       findButton(el, /Orbea Terra \(2020\) bar & stem swap/).click();
@@ -134,11 +134,75 @@ describe('App guided entry, 4-step wizard, and quiet compare flow', () => {
     expect(el.querySelector('[aria-label="Blueprint stage"]')).not.toBeNull();
     expect(el.textContent).toContain('Orbea OC1 All Road 42');
     expect(el.textContent).toContain('PRO Discover Aero Carbon 40');
+    expect(el.textContent).toContain('+16.3');
     expect(el.textContent).toContain('+1.8 mm');
     expect(el.textContent).toContain('+1.9 mm');
     expect(el.textContent).toContain('−20.0 mm');
     expect(el.textContent).toContain('+26.9');
     expect(el.textContent).toContain('−30.6');
+
+    // Open Setup B handlebar picker modal and verify word-based forward sweep display, search, and TopSweepControl
+    act(() => {
+      findButton(el, 'Change Setup B handlebar').click();
+    });
+    const dialog = document.body.querySelector<HTMLElement>('[role="dialog"]');
+    expect(dialog).not.toBeNull();
+    expect(dialog!.textContent).toContain('4° forward sweep');
+
+    const searchInput = dialog!.querySelector<HTMLInputElement>('input[placeholder*="Search handlebars"]');
+    expect(searchInput).not.toBeNull();
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+    act(() => {
+      setter?.call(searchInput, 'forward sweep');
+      searchInput!.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    expect(dialog!.textContent).toContain('PRO Discover Aero Carbon 40');
+    expect(dialog!.textContent).not.toContain('Zipp Service Course 70 XPLR 42');
+
+    // One-word "backsweep" search also matches Coefficient RR 38 (12° back sweep)
+    act(() => {
+      setter?.call(searchInput, 'backsweep');
+      searchInput!.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    expect(dialog!.textContent).toContain('Coefficient RR 38');
+    expect(dialog!.querySelector('button[aria-pressed="true"]')).toBeNull();
+
+    act(() => {
+      findButton(dialog!, /Customize handlebar numbers/).click();
+    });
+    const forwardBtn = findButton(dialog!, 'Forward');
+    expect(forwardBtn.getAttribute('aria-pressed')).toBe('true');
+    const sweepInput = dialog!.querySelector<HTMLInputElement>('input[aria-label="Sweep angle"]');
+    expect(sweepInput?.value).toBe('4');
+
+    // Close modal, enter Advanced mode, inspect Setup B (-4°), then switch to Setup A (0°)
+    // and verify TopSweepControl does NOT leak Setup B's Forward direction onto straight Setup A.
+    act(() => {
+      findButton(dialog!, 'Done').click();
+    });
+    act(() => {
+      findButton(el, 'Advanced mode').click();
+    });
+    const tabs = Array.from(el.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+    const tabA = tabs.find((tab) => tab.textContent?.includes('Current'));
+    const tabB = tabs.find((tab) => tab.textContent?.includes('New'));
+    if (!tabA || !tabB) throw new Error('missing setup tabs');
+
+    act(() => tabB.click());
+    const aside = el.querySelector('aside');
+    if (!aside) throw new Error('missing advanced sidebar');
+    act(() => {
+      findButton(aside, /More bar geometry/).click();
+    });
+    expect(findButton(aside, 'Forward').getAttribute('aria-pressed')).toBe('true');
+
+    act(() => tabA.click());
+    expect(findButton(aside, 'Back').getAttribute('aria-pressed')).toBe('true');
+    expect(findButton(aside, 'Forward').getAttribute('aria-pressed')).toBe('false');
+    act(() => {
+      findButton(aside, 'Increase Sweep angle').click();
+    });
+    expect(aside.textContent).toContain('0.5° back');
   });
 
   it('opens Expert mode directly from Entry with full sliders visible', () => {

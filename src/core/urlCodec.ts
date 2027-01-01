@@ -100,7 +100,7 @@ function parseNumber(raw: string): number | null {
   if (!NUMBER_RE.test(raw)) return null;
   const value = Number(raw);
   if (!Number.isFinite(value)) return null;
-  return value;
+  return Object.is(value, -0) ? 0 : value;
 }
 
 function inRange(value: number, range: { min: number; max: number }): boolean {

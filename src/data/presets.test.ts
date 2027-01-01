@@ -101,6 +101,7 @@ describe('curated catalog coverage', () => {
     expect(barSpecs.some((spec) => spec && spec.flareDeg > 0)).toBe(true);
     expect(barSpecs.some((spec) => spec && spec.riseMm !== 0)).toBe(true);
     expect(barSpecs.some((spec) => spec && spec.backsweepDeg > 0)).toBe(true);
+    expect(barSpecs.some((spec) => spec && spec.backsweepDeg < 0)).toBe(true);
     const stemSpecs = stems.map((preset) => (preset.kind === 'stem' ? preset.spec : null));
     expect(stemSpecs.some((spec) => spec && spec.clampStackMm !== 40)).toBe(true);
     expect(cockpits.length).toBeGreaterThanOrEqual(1);
@@ -164,8 +165,10 @@ describe('curated catalog coverage', () => {
       dropMm: 100,
       riseMm: 0,
       flareDeg: 12,
-      backsweepDeg: 0,
+      backsweepDeg: -4,
     });
+    expect(proAero.meta.sourceNote).toContain('4° forward sweep');
+    expect(proAero.meta.sourceNote).not.toMatch(/forward sweep[^.]*not modelled/i);
     expect(proAero.meta.sourceUrl).toBe(
       'https://www.pro-bikegear.com/products/pro-discover-aero-carbon-handlebar',
     );
