@@ -43,23 +43,23 @@ function defaultBike1Draft(htaDeg: number, barName?: string): FrameDraft {
   ) {
     return createFrameDraft(terrel);
   }
-  return createFrameDraft({
+  return {
     name: '',
-    stackMm: 583,
-    reachMm: 405,
-    htaDeg,
-  });
+    stackMm: '',
+    reachMm: '',
+    htaDeg: String(htaDeg),
+  };
 }
 
 function defaultBike2Draft(): FrameDraft {
   const fuji = BIKE_FRAME_PRESETS[1];
   if (fuji) return createFrameDraft(fuji);
-  return createFrameDraft({
-    name: 'Bike 2',
-    stackMm: 592,
-    reachMm: 379,
-    htaDeg: 72,
-  });
+  return {
+    name: '',
+    stackMm: '',
+    reachMm: '',
+    htaDeg: '72',
+  };
 }
 
 export function SecondBikeModal({
@@ -175,7 +175,25 @@ export function SecondBikeModal({
           aria-label="Bike 2 frame"
           className="space-y-3 rounded-xl border border-border bg-bg/40 p-3"
         >
-          <h3 className="eyebrow text-[#6b4fa3]">2. Bike 2 frame (Setup C)</h3>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="eyebrow text-[#6b4fa3]">2. Bike 2 frame (Setup C)</h3>
+            <button
+              type="button"
+              disabled={!bike1Result.valid}
+              onClick={() => {
+                if (!bike1Result.valid) return;
+                setBike2Draft({
+                  name: bike1Result.valid.name ?? '',
+                  stackMm: String(bike1Result.valid.stackMm),
+                  reachMm: String(bike1Result.valid.reachMm),
+                  htaDeg: String(bike1Result.valid.htaDeg),
+                });
+              }}
+              className="inline-flex min-h-[36px] items-center rounded-lg border border-border-strong bg-card px-2.5 text-[11px] font-semibold text-ink hover:bg-bg disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Match Bike 1 frame
+            </button>
+          </div>
           <BikeFrameFields
             sectionLabel="Bike 2 frame"
             namePlaceholder="e.g. 2020 Fuji Jari Carbon 1.1 (Size 56)"

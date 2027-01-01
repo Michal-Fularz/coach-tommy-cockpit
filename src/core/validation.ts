@@ -91,7 +91,24 @@ export function isValidSetup(value: unknown): value is CockpitSetup {
 function isValidBikeName(value: unknown): value is string | undefined {
   if (value === undefined) return true;
   if (typeof value !== 'string') return false;
-  return value.trim().length <= MAX_BIKE_NAME_LENGTH;
+  const trimmed = value.trim();
+  return trimmed.length > 0 && trimmed.length <= MAX_BIKE_NAME_LENGTH && trimmed === value;
+}
+
+export function cloneBikeFrames(frames: BikeFrames): BikeFrames {
+  return {
+    bike1: {
+      ...(frames.bike1.name !== undefined ? { name: frames.bike1.name } : {}),
+      stackMm: frames.bike1.stackMm,
+      reachMm: frames.bike1.reachMm,
+    },
+    bike2: {
+      ...(frames.bike2.name !== undefined ? { name: frames.bike2.name } : {}),
+      stackMm: frames.bike2.stackMm,
+      reachMm: frames.bike2.reachMm,
+      htaDeg: frames.bike2.htaDeg,
+    },
+  };
 }
 
 export function isValidPrimaryBikeFrame(value: unknown): value is PrimaryBikeFrame {

@@ -1,7 +1,7 @@
 # Initiative: Second Bike Comparison (Setup C, BB-Aligned Cockpits)
 
 > **Date:** 2027-01-01  
-> **Status:** Implemented & verified on branch `feat/second-bike-comparison` (all local gates + `agent-browser` QA at `360×800`, `390×844`, and `1440×900` green)  
+> **Status:** Closed — implemented, peer-reviewed (`cmd` DeepSeek + `vibe` Mistral Nano), post-review nits resolved, and verified (see [`summary.md`](summary.md))  
 > **Scope:** Cross-bike cockpit overlay (`A` before + `B` after on Bike 1, alongside Bike 2 as `C`) using Bottom Bracket alignment and cockpit-only orthographic views.
 
 ---

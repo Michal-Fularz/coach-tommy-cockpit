@@ -1,7 +1,11 @@
 import { computeComparisonKinematics, computeDelta } from '../core/kinematics';
 import { summarizeDelta } from '../core/summary';
 import { RANGES } from '../core/types';
-import { isValidComparisonState, MAX_BIKE_NAME_LENGTH } from '../core/validation';
+import {
+  cloneBikeFrames,
+  isValidComparisonState,
+  MAX_BIKE_NAME_LENGTH,
+} from '../core/validation';
 import type {
   BarGeometry,
   BarNumericField,
@@ -119,28 +123,12 @@ function sanitizeBikeName(name: string | undefined): string | undefined {
   return trimmed.slice(0, MAX_BIKE_NAME_LENGTH);
 }
 
-function cloneFrames(frames: BikeFrames): BikeFrames {
-  return {
-    bike1: {
-      ...(frames.bike1.name !== undefined ? { name: frames.bike1.name } : {}),
-      stackMm: frames.bike1.stackMm,
-      reachMm: frames.bike1.reachMm,
-    },
-    bike2: {
-      ...(frames.bike2.name !== undefined ? { name: frames.bike2.name } : {}),
-      stackMm: frames.bike2.stackMm,
-      reachMm: frames.bike2.reachMm,
-      htaDeg: frames.bike2.htaDeg,
-    },
-  };
-}
-
 function cloneState(state: ComparisonState): ComparisonState {
   return {
     version: 1,
     htaDeg: state.htaDeg,
     setups: state.setups.map(cloneSetup),
-    ...(state.frames ? { frames: cloneFrames(state.frames) } : {}),
+    ...(state.frames ? { frames: cloneBikeFrames(state.frames) } : {}),
   };
 }
 

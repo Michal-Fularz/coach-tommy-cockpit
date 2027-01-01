@@ -11,7 +11,7 @@
 - **+Z (Width / Lateral):** rider's right. `Z = 0` is the bike centreline; left-side points mirror at `−Z`.
 - Right-handed triad: `X × Y = Z` (forward × up = right).
 - v1.0 has **one shared HTA** (`htaDeg`, 65°–76°) for every setup; deltas compare setups in this same head-tube-top frame.
-- **Two-bike BB-aligned mode (v1.1 / Second Bike Comparison):** when comparing Bike 1 (`A` and `B`) against Bike 2 (`C`), each bike supplies its frame stack, frame reach, and head tube angle so all three setups are computed in a shared **Bottom Bracket** coordinate frame (`(0, 0, 0)` = BB centre). Each bike's head-tube top sits at `originOffset = (reachMm, stackMm)` relative to the BB:
+- **Two-bike BB-aligned mode (Second Bike Comparison):** when comparing Bike 1 (`A` and `B`) against Bike 2 (`C`), each bike supplies its frame stack, frame reach, and head tube angle so all three setups are computed in a shared **Bottom Bracket** coordinate frame (`(0, 0, 0)` = BB centre). Each bike's head-tube top sits at `originOffset = (reachMm, stackMm)` relative to the BB:
   - Bike 1 (`A` and `B`): uses `state.htaDeg` and `originOffset = (frames.bike1.reachMm, frames.bike1.stackMm)`.
   - Bike 2 (`C`): uses `frames.bike2.htaDeg` and `originOffset = (frames.bike2.reachMm, frames.bike2.stackMm)`.
   - In single-bike mode (`!state.frames`), `originOffset = (0, 0)` and every setup uses `state.htaDeg`.

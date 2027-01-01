@@ -444,10 +444,35 @@ describe('App guided entry, 4-step wizard, and quiet compare flow', () => {
     });
     const dialog = document.body.querySelector<HTMLElement>('[role="dialog"]');
     expect(dialog?.textContent).toContain('120 mm / −6°');
+    // Pick Bike 1 preset and test Match Bike 1 frame shortcut on Bike 2
+    act(() => {
+      findButton(dialog!, /Propain Terrel CF/).click();
+    });
+    act(() => {
+      findButton(dialog!, 'Match Bike 1 frame').click();
+    });
     act(() => {
       findButton(dialog!, 'Apply frame alignment').click();
     });
     expect(el.textContent).toContain('Aligned at BB');
     expect(el.textContent).toContain('120 mm · −6° · 10 mm spacers');
+  });
+
+  it('leaves Bike 1 stack and reach blank for non-Terrel comparisons so wrong frame geometry is never silently applied', () => {
+    const el = mountApp();
+    act(() => {
+      findButton(el, /Orbea Terra \(2020\) bar & stem swap/).click();
+    });
+    act(() => {
+      findButton(el, /Add 2nd bike/).click();
+    });
+    const dialog = document.body.querySelector<HTMLElement>('[role="dialog"]');
+    expect(dialog).not.toBeNull();
+    expect(findButton(dialog!, 'Add 2nd bike').disabled).toBe(true);
+    const bike1Section = dialog!.querySelector<HTMLElement>('section[aria-label="Bike 1 frame"]');
+    const inputs = bike1Section?.querySelectorAll<HTMLInputElement>('input[type="number"]');
+    expect(inputs?.[0]?.value).toBe('');
+    expect(inputs?.[1]?.value).toBe('');
+    expect(inputs?.[2]?.value).toBe('71');
   });
 });

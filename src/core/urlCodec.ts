@@ -63,7 +63,10 @@ function encodeFrameToken(stackMm: number, reachMm: number, htaDeg: number): str
 
 export function encodeState(state: ComparisonState): string {
   const setups = state.setups.slice(0, 3);
-  if (state.frames && setups.length === 3) {
+  if (state.frames) {
+    if (setups.length !== 3) {
+      throw new Error('Cannot encode two-bike frames without 3 setups.');
+    }
     const { bike1, bike2 } = state.frames;
     const parts = [
       'v=2',

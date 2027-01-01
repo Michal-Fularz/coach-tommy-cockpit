@@ -205,8 +205,9 @@ export function BikeFrameFields({
             max={RANGES.frame.stackMm.max}
             step={RANGES.frame.stackMm.step}
             value={draft.stackMm}
+            placeholder="e.g. 583"
             onChange={(event) => onChange({ ...draft, stackMm: event.target.value })}
-            className="min-h-[44px] w-full rounded-lg border border-border-strong bg-card px-3 text-sm text-ink tabular"
+            className="min-h-[44px] w-full rounded-lg border border-border-strong bg-card px-3 text-sm text-ink placeholder:text-subtle tabular"
           />
           {errors.stackMm && <p className="mt-1 text-xs text-accent-hover">{errors.stackMm}</p>}
         </div>
@@ -226,8 +227,9 @@ export function BikeFrameFields({
             max={RANGES.frame.reachMm.max}
             step={RANGES.frame.reachMm.step}
             value={draft.reachMm}
+            placeholder="e.g. 405"
             onChange={(event) => onChange({ ...draft, reachMm: event.target.value })}
-            className="min-h-[44px] w-full rounded-lg border border-border-strong bg-card px-3 text-sm text-ink tabular"
+            className="min-h-[44px] w-full rounded-lg border border-border-strong bg-card px-3 text-sm text-ink placeholder:text-subtle tabular"
           />
           {errors.reachMm && <p className="mt-1 text-xs text-accent-hover">{errors.reachMm}</p>}
         </div>

@@ -1,10 +1,10 @@
-import { isValidComparisonState, isValidUserPreset, isIsoTimestamp } from '../core/validation';
-import type {
-  BikeFrames,
-  ComparisonState,
-  ExportBundle,
-  UserPreset,
-} from '../core/types';
+import {
+  cloneBikeFrames,
+  isValidComparisonState,
+  isValidUserPreset,
+  isIsoTimestamp,
+} from '../core/validation';
+import type { ComparisonState, ExportBundle, UserPreset } from '../core/types';
 
 export const USER_PRESETS_KEY = 'cockpit-comparator:v1:user-presets';
 export const SAVED_COMPARISONS_KEY = 'cockpit-comparator:v1:saved-comparisons';
@@ -186,22 +186,6 @@ export function parseUserPresetList(raw: string | null): UserPreset[] {
   }
 }
 
-function cloneFrames(frames: BikeFrames): BikeFrames {
-  return {
-    bike1: {
-      ...(frames.bike1.name !== undefined ? { name: frames.bike1.name } : {}),
-      stackMm: frames.bike1.stackMm,
-      reachMm: frames.bike1.reachMm,
-    },
-    bike2: {
-      ...(frames.bike2.name !== undefined ? { name: frames.bike2.name } : {}),
-      stackMm: frames.bike2.stackMm,
-      reachMm: frames.bike2.reachMm,
-      htaDeg: frames.bike2.htaDeg,
-    },
-  };
-}
-
 function cloneComparison(state: ComparisonState): ComparisonState {
   return {
     version: 1,
@@ -213,7 +197,7 @@ function cloneComparison(state: ComparisonState): ComparisonState {
       bar: { ...setup.bar },
       ...(setup.integratedPresetId ? { integratedPresetId: setup.integratedPresetId } : {}),
     })),
-    ...(state.frames ? { frames: cloneFrames(state.frames) } : {}),
+    ...(state.frames ? { frames: cloneBikeFrames(state.frames) } : {}),
   };
 }
 

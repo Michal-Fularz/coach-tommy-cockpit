@@ -318,6 +318,36 @@ describe('JSON import validation and merge', () => {
           },
         }),
       },
+      {
+        label: 'whitespace-only bike name',
+        result: validateImportBundle({
+          ...validBundle,
+          version: 2,
+          comparison: {
+            ...validBundle.comparison,
+            setups: [...validBundle.comparison.setups, createGenericSetup('C')],
+            frames: {
+              bike1: { name: '   ', stackMm: 583, reachMm: 405 },
+              bike2: { stackMm: 592, reachMm: 379, htaDeg: 72 },
+            },
+          },
+        }),
+      },
+      {
+        label: 'untrimmed bike name',
+        result: validateImportBundle({
+          ...validBundle,
+          version: 2,
+          comparison: {
+            ...validBundle.comparison,
+            setups: [...validBundle.comparison.setups, createGenericSetup('C')],
+            frames: {
+              bike1: { name: ' Terrel ', stackMm: 583, reachMm: 405 },
+              bike2: { stackMm: 592, reachMm: 379, htaDeg: 72 },
+            },
+          },
+        }),
+      },
       { label: 'bad exportedAt', result: validateImportBundle({ ...validBundle, exportedAt: 'x' }) },
       {
         label: 'loose exportedAt',

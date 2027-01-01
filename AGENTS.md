@@ -46,6 +46,6 @@ Live at <https://michal-fularz.github.io/coach-tommy-cockpit/> (deployed from `m
 - Run `npm run check:purity` alongside typecheck/tests before shipping: `src/core` stays React/DOM-free and no trigonometry lives outside `src/core/kinematics.ts`.
 - Never use spaces in filenames or folders (kebab-case only).
 - Keep this repo self-contained: copy resized web assets into `public/assets/` rather than hotlinking from `coach-tommy`. No external fonts, scripts or runtime network calls.
-- Catalog entries require provenance (`sourceUrl`, `modelYearOrSku`, `lastVerified`, `measureMethod`); never invent missing specs — use an explicit nominal note or omit the candidate (Accent Cyclone is omitted because its stem angle is unpublished).
+- Catalog entries require provenance (`sourceUrl`, `modelYearOrSku`, `lastVerified`, plus `measureMethod` for handlebar/cockpit entries or `sourceNote` for frame-only bike presets); never invent missing specs — use an explicit nominal note or omit the candidate (Accent Cyclone integrated cockpit is omitted because its stem angle is unpublished, while its verified frame geometry is included as a frame-only preset).
 - Never mention third-party individuals or clinics in public Tommy copy or prompts.
 - Keep it browser-first and zero-bloat — no accounts, backends, or cloud lock-in.

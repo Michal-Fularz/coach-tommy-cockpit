@@ -208,6 +208,18 @@ describe('encodeState / decodeHash', () => {
     expect(decoded.frames?.bike2.name).toBeUndefined();
     expect(decoded.setups[2]?.label).toBe('Bike 2');
   });
+
+  it('throws if encodeState receives frames without 3 setups', () => {
+    const base = createDefaultScenario();
+    const invalid: ComparisonState = {
+      ...base,
+      frames: {
+        bike1: { stackMm: 583, reachMm: 405 },
+        bike2: { stackMm: 592, reachMm: 379, htaDeg: 72 },
+      },
+    };
+    expect(() => encodeState(invalid)).toThrow(/frames without 3 setups/i);
+  });
 });
 
 describe('decodeHash strict validation', () => {
