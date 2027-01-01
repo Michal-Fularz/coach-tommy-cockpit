@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { RANGES } from '../core/types';
 import {
   HTA_PRESETS,
-  isStandardStem,
   STANDARD_SPACER_CHIPS,
   STANDARD_STEM_ANGLES,
   STANDARD_STEM_CLAMP_STACK_MM,
@@ -35,12 +34,5 @@ describe('standardStems', () => {
       expect(preset.value).toBeGreaterThanOrEqual(RANGES.htaDeg.min);
       expect(preset.value).toBeLessThanOrEqual(RANGES.htaDeg.max);
     }
-  });
-
-  it('detects standard vs non-standard stem combinations', () => {
-    expect(isStandardStem(90, -6)).toBe(true);
-    expect(isStandardStem(110, 17)).toBe(true);
-    expect(isStandardStem(95, -6)).toBe(false);
-    expect(isStandardStem(100, -10)).toBe(false);
   });
 });

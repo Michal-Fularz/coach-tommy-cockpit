@@ -1,9 +1,9 @@
-import { useMemo, useReducer, useState } from 'react';
+import { useMemo, useReducer, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, Info } from 'lucide-react';
 import { formatNumber } from '../../core/format';
 import { normalizeWidths } from '../../core/kinematics';
 import { RANGES } from '../../core/types';
-import type { ComparisonState, UserPreset } from '../../core/types';
+import type { CockpitSetup, ComparisonState, UserPreset } from '../../core/types';
 import {
   createZippXplrBar,
   SEEDED_CLAMP_STACK_MM,
@@ -45,32 +45,128 @@ function createWizardInitialState(): ComparisonState {
   };
 }
 
+/**
+ * Derive the effective Setup B from Setup A + user's B overrides so that:
+ * - Unchanged parts always stay synced with Setup A (even after back-editing A or jumping steps)
+ * - Integrated cockpit flags/bar names are never corrupted across swap-mode toggles
+ */
+function buildEffectiveSetupB(
+  setupA: CockpitSetup,
+  rawB: CockpitSetup,
+  changeModeB: ChangeModeB,
+  editedStemB: boolean,
+  editedBarB: boolean,
+): CockpitSetup {
+  const useCustomStem = (changeModeB === 'stem' || changeModeB === 'both') && editedStemB;
+  const useCustomBar = (changeModeB === 'bar' || changeModeB === 'both') && editedBarB;
+
+  const stem = useCustomStem ? { ...rawB.stem } : { ...setupA.stem };
+  const bar = useCustomBar ? { ...rawB.bar } : { ...setupA.bar };
+
+  let integratedPresetId: string | undefined;
+  if (!useCustomStem && !useCustomBar) {
+    integratedPresetId = setupA.integratedPresetId;
+  } else if (changeModeB === 'both' && useCustomStem && useCustomBar) {
+    integratedPresetId = rawB.integratedPresetId;
+  }
+
+  return {
+    id: 'B',
+    label: 'New',
+    stem,
+    bar,
+    ...(integratedPresetId ? { integratedPresetId } : {}),
+  };
+}
+
 export interface SetupWizardProps {
   userPresets: UserPreset[];
+  cancelLabel?: string;
   onComplete: (state: ComparisonState) => void;
   onCancel: () => void;
 }
 
-export function SetupWizard({ userPresets, onComplete, onCancel }: SetupWizardProps) {
+export function SetupWizard({
+  userPresets,
+  cancelLabel = 'Back to start',
+  onComplete,
+  onCancel,
+}: SetupWizardProps) {
   const [step, setStep] = useState<WizardStep>(0);
   const [changeModeB, setChangeModeB] = useState<ChangeModeB>('stem');
-  const [hasCustomizedB, setHasCustomizedB] = useState(false);
+  const [editedStemB, setEditedStemB] = useState(false);
+  const [editedBarB, setEditedBarB] = useState(false);
+  const editedStemBRef = useRef(false);
+  const editedBarBRef = useRef(false);
   const [draft, dispatch] = useReducer(comparisonReducer, undefined, createWizardInitialState);
 
   const setupA = draft.setups[0]!;
-  const setupB = draft.setups[1]!;
+  const rawB = draft.setups[1]!;
+
+  const effectiveB = useMemo(
+    () => buildEffectiveSetupB(setupA, rawB, changeModeB, editedStemB, editedBarB),
+    [setupA, rawB, changeModeB, editedStemB, editedBarB],
+  );
 
   const widthsA = useMemo(() => normalizeWidths(setupA.bar), [setupA.bar]);
-  const widthsB = useMemo(() => normalizeWidths(setupB.bar), [setupB.bar]);
+  const widthsB = useMemo(() => normalizeWidths(effectiveB.bar), [effectiveB.bar]);
+
+  const seedBStemFromAIfNeeded = () => {
+    if (editedStemBRef.current) return;
+    editedStemBRef.current = true;
+    dispatch({
+      type: 'APPLY_STEM_PRESET',
+      setupId: 'B',
+      spec: {
+        lengthMm: setupA.stem.lengthMm,
+        angleDeg: setupA.stem.angleDeg,
+        clampStackMm: setupA.stem.clampStackMm,
+      },
+    });
+    dispatch({
+      type: 'SET_STEM_FIELD',
+      setupId: 'B',
+      field: 'spacersMm',
+      value: setupA.stem.spacersMm,
+    });
+    dispatch({
+      type: 'SET_STEM_FIELD',
+      setupId: 'B',
+      field: 'dustCapMm',
+      value: setupA.stem.dustCapMm,
+    });
+    setEditedStemB(true);
+  };
+
+  const seedBBarFromAIfNeeded = () => {
+    if (editedBarBRef.current) return;
+    editedBarBRef.current = true;
+    dispatch({
+      type: 'APPLY_HANDLEBAR_PRESET',
+      setupId: 'B',
+      spec: {
+        widthMm: setupA.bar.widthMm,
+        widthMode: setupA.bar.widthMode,
+        reachMm: setupA.bar.reachMm,
+        dropMm: setupA.bar.dropMm,
+        riseMm: setupA.bar.riseMm,
+        flareDeg: setupA.bar.flareDeg,
+        backsweepDeg: setupA.bar.backsweepDeg,
+      },
+      name: setupA.bar.name,
+    });
+    setEditedBarB(true);
+  };
 
   const handleNext = () => {
-    if (step === 1 && !hasCustomizedB) {
-      dispatch({ type: 'COPY_A_TO_B' });
-    }
     if (step < 3) {
       setStep((step + 1) as WizardStep);
     } else {
-      onComplete(draft);
+      onComplete({
+        version: 1,
+        htaDeg: draft.htaDeg,
+        setups: [setupA, effectiveB],
+      });
     }
   };
 
@@ -80,52 +176,6 @@ export function SetupWizard({ userPresets, onComplete, onCancel }: SetupWizardPr
     } else {
       onCancel();
     }
-  };
-
-  const handleSelectChangeModeB = (mode: ChangeModeB) => {
-    setChangeModeB(mode);
-    if (mode === 'stem') {
-      dispatch({
-        type: 'APPLY_HANDLEBAR_PRESET',
-        setupId: 'B',
-        spec: {
-          widthMm: setupA.bar.widthMm,
-          widthMode: setupA.bar.widthMode,
-          reachMm: setupA.bar.reachMm,
-          dropMm: setupA.bar.dropMm,
-          riseMm: setupA.bar.riseMm,
-          flareDeg: setupA.bar.flareDeg,
-          backsweepDeg: setupA.bar.backsweepDeg,
-        },
-        name: setupA.bar.name,
-      });
-    } else if (mode === 'bar') {
-      dispatch({
-        type: 'APPLY_STEM_PRESET',
-        setupId: 'B',
-        spec: {
-          lengthMm: setupA.stem.lengthMm,
-          angleDeg: setupA.stem.angleDeg,
-          clampStackMm: setupA.stem.clampStackMm,
-        },
-      });
-      dispatch({
-        type: 'SET_STEM_FIELD',
-        setupId: 'B',
-        field: 'spacersMm',
-        value: setupA.stem.spacersMm,
-      });
-      dispatch({
-        type: 'SET_STEM_FIELD',
-        setupId: 'B',
-        field: 'dustCapMm',
-        value: setupA.stem.dustCapMm,
-      });
-    }
-  };
-
-  const markBEdited = () => {
-    if (!hasCustomizedB) setHasCustomizedB(true);
   };
 
   return (
@@ -149,7 +199,7 @@ export function SetupWizard({ userPresets, onComplete, onCancel }: SetupWizardPr
             onClick={onCancel}
             className="inline-flex min-h-[44px] items-center rounded-lg border border-border-strong bg-card px-3 text-xs font-semibold text-muted hover:bg-bg hover:text-ink"
           >
-            Back to start
+            {cancelLabel}
           </button>
         </div>
 
@@ -161,14 +211,9 @@ export function SetupWizard({ userPresets, onComplete, onCancel }: SetupWizardPr
               <li key={label}>
                 <button
                   type="button"
-                  onClick={() => {
-                    if (index === 2 && step < 2 && !hasCustomizedB) {
-                      dispatch({ type: 'COPY_A_TO_B' });
-                    }
-                    setStep(index as WizardStep);
-                  }}
+                  onClick={() => setStep(index as WizardStep)}
                   aria-current={active ? 'step' : undefined}
-                  className={`inline-flex min-h-[36px] items-center gap-1 rounded-full border px-2.5 text-[11px] font-semibold transition-colors ${
+                  className={`inline-flex min-h-[44px] min-w-[44px] items-center gap-1 rounded-full border px-3 text-xs font-semibold transition-colors ${
                     active
                       ? 'border-teal bg-teal text-white'
                       : complete
@@ -188,6 +233,7 @@ export function SetupWizard({ userPresets, onComplete, onCancel }: SetupWizardPr
           {step === 0 && (
             <StemSelector
               stem={setupA.stem}
+              integratedPresetId={setupA.integratedPresetId}
               userPresets={userPresets}
               onSetStemField={(field, value) =>
                 dispatch({ type: 'SET_STEM_FIELD', setupId: 'A', field, value })
@@ -274,7 +320,7 @@ export function SetupWizard({ userPresets, onComplete, onCancel }: SetupWizardPr
                         key={option.id}
                         type="button"
                         aria-pressed={active}
-                        onClick={() => handleSelectChangeModeB(option.id)}
+                        onClick={() => setChangeModeB(option.id)}
                         className={`min-h-[44px] rounded-xl border px-2 text-xs font-semibold transition-colors ${
                           active
                             ? 'border-accent bg-[var(--setup-b-soft)] text-accent-hover'
@@ -294,18 +340,19 @@ export function SetupWizard({ userPresets, onComplete, onCancel }: SetupWizardPr
                     <div className="eyebrow text-accent-hover">Setup B — New stem</div>
                   )}
                   <StemSelector
-                    stem={setupB.stem}
+                    stem={effectiveB.stem}
+                    integratedPresetId={effectiveB.integratedPresetId}
                     userPresets={userPresets}
                     onSetStemField={(field, value) => {
-                      markBEdited();
+                      seedBStemFromAIfNeeded();
                       dispatch({ type: 'SET_STEM_FIELD', setupId: 'B', field, value });
                     }}
                     onApplyCatalogStem={(preset) => {
-                      markBEdited();
+                      seedBStemFromAIfNeeded();
                       dispatch({ type: 'APPLY_STEM_PRESET', setupId: 'B', spec: preset.spec });
                     }}
                     onApplyUserStem={(preset) => {
-                      markBEdited();
+                      seedBStemFromAIfNeeded();
                       dispatch({ type: 'APPLY_STEM_PRESET', setupId: 'B', spec: preset.spec });
                     }}
                   />
@@ -314,16 +361,22 @@ export function SetupWizard({ userPresets, onComplete, onCancel }: SetupWizardPr
 
               {(changeModeB === 'bar' || changeModeB === 'both') && (
                 <div className="space-y-2 border-t border-border pt-3">
-                  {changeModeB === 'both' && (
+                  {changeModeB === 'both' ? (
                     <div className="eyebrow text-accent-hover">Setup B — New handlebar</div>
+                  ) : (
+                    <p className="text-[11px] text-muted">
+                      Stem stays identical to Setup A. Need an integrated bar + stem cockpit? Switch
+                      to <strong>Swap both</strong> above.
+                    </p>
                   )}
                   <HandlebarSelector
-                    bar={setupB.bar}
+                    bar={effectiveB.bar}
                     widths={widthsB}
-                    integratedPresetId={setupB.integratedPresetId}
+                    integratedPresetId={effectiveB.integratedPresetId}
                     userPresets={userPresets}
                     onApplyCatalogBar={(preset) => {
-                      markBEdited();
+                      editedBarBRef.current = true;
+                      setEditedBarB(true);
                       dispatch({
                         type: 'APPLY_HANDLEBAR_PRESET',
                         setupId: 'B',
@@ -334,7 +387,9 @@ export function SetupWizard({ userPresets, onComplete, onCancel }: SetupWizardPr
                     onApplyCatalogCockpit={
                       changeModeB === 'both'
                         ? (preset) => {
-                            markBEdited();
+                            seedBStemFromAIfNeeded();
+                            editedBarBRef.current = true;
+                            setEditedBarB(true);
                             dispatch({
                               type: 'APPLY_COCKPIT_PRESET',
                               setupId: 'B',
@@ -347,7 +402,8 @@ export function SetupWizard({ userPresets, onComplete, onCancel }: SetupWizardPr
                         : undefined
                     }
                     onApplyUserBar={(preset) => {
-                      markBEdited();
+                      editedBarBRef.current = true;
+                      setEditedBarB(true);
                       dispatch({
                         type: 'APPLY_HANDLEBAR_PRESET',
                         setupId: 'B',
@@ -356,11 +412,11 @@ export function SetupWizard({ userPresets, onComplete, onCancel }: SetupWizardPr
                       });
                     }}
                     onSetBarField={(field, value) => {
-                      markBEdited();
+                      seedBBarFromAIfNeeded();
                       dispatch({ type: 'SET_BAR_FIELD', setupId: 'B', field, value });
                     }}
                     onSetWidthMode={(mode) => {
-                      markBEdited();
+                      seedBBarFromAIfNeeded();
                       dispatch({ type: 'SET_WIDTH_MODE', setupId: 'B', mode });
                     }}
                   />
@@ -382,7 +438,11 @@ export function SetupWizard({ userPresets, onComplete, onCancel }: SetupWizardPr
                 </p>
               </div>
 
-              <div className="grid gap-2 sm:grid-cols-3" role="group" aria-label="Head tube angle presets">
+              <div
+                className="grid gap-2 sm:grid-cols-3"
+                role="group"
+                aria-label="Head tube angle presets"
+              >
                 {HTA_PRESETS.map((preset) => {
                   const active = Math.abs(draft.htaDeg - preset.value) < 0.01;
                   return (
@@ -391,7 +451,7 @@ export function SetupWizard({ userPresets, onComplete, onCancel }: SetupWizardPr
                       type="button"
                       aria-pressed={active}
                       onClick={() => dispatch({ type: 'SET_HTA', value: preset.value })}
-                      className={`flex flex-col justify-between rounded-xl border p-3 text-left transition-colors ${
+                      className={`flex min-h-[44px] flex-col justify-between rounded-xl border p-3 text-left transition-colors ${
                         active
                           ? 'border-2 border-teal bg-[var(--setup-a-soft)]'
                           : 'border-border-strong bg-card hover:bg-bg'
@@ -445,10 +505,11 @@ export function SetupWizard({ userPresets, onComplete, onCancel }: SetupWizardPr
                   <p>
                     <strong className="text-accent-hover">B · New:</strong>{' '}
                     <span className="tabular text-ink">
-                      {formatNumber(setupB.stem.lengthMm)} mm / {formatNumber(setupB.stem.angleDeg)}°
-                      ({formatNumber(setupB.stem.spacersMm)} mm spacers)
+                      {formatNumber(effectiveB.stem.lengthMm)} mm /{' '}
+                      {formatNumber(effectiveB.stem.angleDeg)}° (
+                      {formatNumber(effectiveB.stem.spacersMm)} mm spacers)
                     </span>{' '}
-                    · {setupB.bar.name ?? 'Custom bar'}
+                    · {effectiveB.bar.name ?? 'Custom bar'}
                   </p>
                 </div>
               </div>

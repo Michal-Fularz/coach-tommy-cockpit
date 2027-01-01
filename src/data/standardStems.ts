@@ -38,10 +38,3 @@ export const HTA_PRESETS: readonly HtaPreset[] = [
       'Classic race road head tube angle. A −17° stem sits exactly horizontal relative to the ground.',
   },
 ] as const;
-
-export function isStandardStem(lengthMm: number, angleDeg: number): boolean {
-  return (
-    (STANDARD_STEM_LENGTHS as readonly number[]).includes(lengthMm) &&
-    (STANDARD_STEM_ANGLES as readonly number[]).includes(angleDeg)
-  );
-}

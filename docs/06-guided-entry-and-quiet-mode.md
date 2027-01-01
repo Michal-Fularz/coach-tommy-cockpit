@@ -38,4 +38,4 @@ v1.0 shipped with all ~70 controls (`SetupEditor` steppers, sliders, chips, dupl
 - [x] Toggling **Advanced mode** reveals the full `SetupEditor` controls (`1002 px` stage + `390 px` sidebar); toggling off restores the full-width quiet view.
 - [x] Clicking **Open ready-made example** renders exact TC6 values (`+12.4 / −16.6`, `"Hoods move 12 mm longer and 17 mm lower."`).
 - [x] Mobile (`390×844`) has zero horizontal overflow across Entry, Wizard, Quiet Compare, and Advanced mode.
-- [x] `npm run typecheck`, `npm run check:purity`, `npm test` (175/175 across 12 files), and `npm run build` pass with zero warnings.
+- [x] `npm run typecheck`, `npm run check:purity`, `npm test` (179/179 across 12 files), and `npm run build` pass with zero warnings.

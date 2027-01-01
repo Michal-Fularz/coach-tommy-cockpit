@@ -42,7 +42,7 @@ export function SelectedSetupsBar({
             className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors ${
               advancedMode
                 ? 'border-teal bg-teal text-white hover:bg-teal-dark'
-                : 'border-teal bg-[var(--setup-a-soft)] text-teal-dark hover:bg-[#dbe8ea]'
+                : 'border-teal bg-[var(--setup-a-soft)] text-teal-dark hover:bg-bg'
             }`}
           >
             <SlidersHorizontal size={14} aria-hidden="true" />

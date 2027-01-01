@@ -52,6 +52,7 @@ export default function App() {
   const [viewMode, setViewMode] = useState<'entry' | 'wizard' | 'compare'>(() =>
     initialResolution.hasValidHash || initialResolution.hadMalformedHash ? 'compare' : 'entry',
   );
+  const [wizardReturnTo, setWizardReturnTo] = useState<'entry' | 'compare'>('entry');
   const [advancedMode, setAdvancedMode] = useState(false);
   const [partModal, setPartModal] = useState<{ setupId: SetupId; part: 'stem' | 'bar' } | null>(
     null,
@@ -117,6 +118,11 @@ export default function App() {
       setSelectedComparisonIndex(0);
     }
   }, [comparisons.length, selectedComparisonIndex]);
+
+  const handleStartWizard = (origin: 'entry' | 'compare') => {
+    setWizardReturnTo(origin);
+    setViewMode('wizard');
+  };
 
   const handleCompleteWizard = (nextState: ComparisonState) => {
     dispatch({ type: 'LOAD_STATE', state: nextState });
@@ -434,7 +440,7 @@ export default function App() {
       setups={state.setups}
       advancedMode={advancedMode}
       onToggleAdvanced={() => setAdvancedMode((prev) => !prev)}
-      onStartWizard={() => setViewMode('wizard')}
+      onStartWizard={() => handleStartWizard('compare')}
       onEditPart={(setupId, part) => {
         setActiveSetupId(setupId);
         setPartModal({ setupId, part });
@@ -457,7 +463,7 @@ export default function App() {
           htaDeg={state.htaDeg}
           onSetHta={(value) => dispatch({ type: 'SET_HTA', value })}
           onShare={handleShare}
-          onStartWizard={() => setViewMode('wizard')}
+          onStartWizard={() => handleStartWizard('compare')}
           onToggleAdvanced={() => setAdvancedMode((prev) => !prev)}
           onCopyAToB={handleCopyAToB}
           onSwapAB={handleSwap}
@@ -470,7 +476,7 @@ export default function App() {
 
         {viewMode === 'entry' && (
           <EntryScreen
-            onStartWizard={() => setViewMode('wizard')}
+            onStartWizard={() => handleStartWizard('entry')}
             onOpenExample={handleOpenExample}
             onOpenExpertMode={handleOpenExpertMode}
             onImportFile={handleImportFile}
@@ -480,8 +486,9 @@ export default function App() {
         {viewMode === 'wizard' && (
           <SetupWizard
             userPresets={userPresets}
+            cancelLabel={wizardReturnTo === 'compare' ? 'Back to comparison' : 'Back to start'}
             onComplete={handleCompleteWizard}
-            onCancel={() => setViewMode('entry')}
+            onCancel={() => setViewMode(wizardReturnTo)}
           />
         )}
 
@@ -648,6 +655,7 @@ export default function App() {
         {partModal && modalSetup && modalKinematics && partModal.part === 'stem' && (
           <StemSelector
             stem={modalSetup.stem}
+            integratedPresetId={modalSetup.integratedPresetId}
             userPresets={userPresets}
             onSetStemField={(field, value) =>
               dispatch({ type: 'SET_STEM_FIELD', setupId: modalSetup.id, field, value })

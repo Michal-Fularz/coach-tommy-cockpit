@@ -48,7 +48,7 @@ const pillActive = 'border-teal bg-[var(--setup-a-soft)] text-teal-dark';
 const pillInactive = 'border-border-strong bg-card text-ink hover:bg-bg';
 
 function barSpecMatches(current: HandlebarSpec, spec: BarGeometry, name?: string): boolean {
-  if (name && current.name && current.name !== name) return false;
+  if (name && current.name !== name) return false;
   return (
     current.widthMm === spec.widthMm &&
     current.widthMode === spec.widthMode &&
@@ -60,7 +60,12 @@ function barSpecMatches(current: HandlebarSpec, spec: BarGeometry, name?: string
   );
 }
 
-function stemSpecMatches(current: StemSpec, spec: StemFitGeometry): boolean {
+function stemSpecMatches(
+  current: StemSpec,
+  spec: StemFitGeometry,
+  integratedPresetId?: string,
+): boolean {
+  if (integratedPresetId) return false;
   return (
     current.lengthMm === spec.lengthMm &&
     current.angleDeg === spec.angleDeg &&
@@ -70,6 +75,7 @@ function stemSpecMatches(current: StemSpec, spec: StemFitGeometry): boolean {
 
 export interface StemSelectorProps {
   stem: StemSpec;
+  integratedPresetId?: string;
   userPresets: UserPreset[];
   onSetStemField: (field: StemField, value: number) => void;
   onApplyCatalogStem: (preset: CatalogStemPreset) => void;
@@ -78,6 +84,7 @@ export interface StemSelectorProps {
 
 export function StemSelector({
   stem,
+  integratedPresetId,
   userPresets,
   onSetStemField,
   onApplyCatalogStem,
@@ -172,7 +179,7 @@ export function StemSelector({
       >
         <div className="space-y-2">
           {CATALOG_STEMS.map((preset) => {
-            const active = stemSpecMatches(stem, preset.spec);
+            const active = stemSpecMatches(stem, preset.spec, integratedPresetId);
             return (
               <div
                 key={preset.meta.id}
@@ -208,7 +215,7 @@ export function StemSelector({
             );
           })}
           {userStems.map((preset) => {
-            const active = stemSpecMatches(stem, preset.spec);
+            const active = stemSpecMatches(stem, preset.spec, integratedPresetId);
             return (
               <div
                 key={preset.id}
