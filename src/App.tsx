@@ -404,6 +404,8 @@ export default function App() {
     showToast(`${result.comparison.setups.length} setups imported${presetSummary}${garageSummary}.`);
   };
 
+  const hasHoodOffset = state.setups.some((setup) => (setup.hoodOffsetMm ?? 0) > 0);
+
   const compactFooter = !isDesktopWide ? (
     <div className="space-y-1.5">
       <div className="flex items-start gap-2">
@@ -432,6 +434,7 @@ export default function App() {
       </div>
       <KpiStrip
         compact
+        hasHoodOffset={hasHoodOffset}
         comparisons={comparisons}
         selectedIndex={safeComparisonIndex}
         onSelect={setSelectedComparisonIndex}
@@ -482,6 +485,9 @@ export default function App() {
           onSetWidthMode={(mode) =>
             dispatch({ type: 'SET_WIDTH_MODE', setupId: activeSetupEffectiveId, mode })
           }
+          onSetHoodOffset={(value) =>
+            dispatch({ type: 'SET_HOOD_OFFSET', setupId: activeSetupEffectiveId, value })
+          }
           onApplyStemCombo={(lengthMm, angleDeg) => {
             dispatch({
               type: 'SET_STEM_FIELD',
@@ -516,6 +522,7 @@ export default function App() {
   const readoutSection = (
     <div className="mt-3 space-y-3">
       <KpiStrip
+        hasHoodOffset={hasHoodOffset}
         comparisons={comparisons}
         selectedIndex={safeComparisonIndex}
         onSelect={setSelectedComparisonIndex}
@@ -831,6 +838,7 @@ export default function App() {
             bar={modalSetup.bar}
             widths={modalKinematics.widths}
             integratedPresetId={modalSetup.integratedPresetId}
+            hoodOffsetMm={modalSetup.hoodOffsetMm ?? 0}
             userPresets={userPresets}
             onApplyCatalogBar={(preset) =>
               dispatch({
@@ -863,6 +871,9 @@ export default function App() {
             }
             onSetWidthMode={(mode) =>
               dispatch({ type: 'SET_WIDTH_MODE', setupId: modalSetup.id, mode })
+            }
+            onSetHoodOffset={(value) =>
+              dispatch({ type: 'SET_HOOD_OFFSET', setupId: modalSetup.id, value })
             }
           />
         )}

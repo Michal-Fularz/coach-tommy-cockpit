@@ -27,6 +27,18 @@ export interface CockpitSetup {
   stem: StemSpec;
   bar: HandlebarSpec;
   integratedPresetId?: string;
+  /** Optional estimated lever / hood reach offset in mm (0 or omitted = bare tube). */
+  hoodOffsetMm?: number;
+}
+
+export interface LeverPreset {
+  id: string;
+  name: string;
+  shortLabel: string;
+  offsetMm: number;
+  sourceUrl?: string;
+  lastVerified: string;
+  sourceNote: string;
 }
 
 export interface PrimaryBikeFrame {
@@ -125,6 +137,7 @@ export interface NumericRange {
 
 export const RANGES = {
   htaDeg: { min: 65, max: 76, step: 0.5 },
+  hoodOffsetMm: { min: 0, max: 20, step: 1 },
   frame: {
     stackMm: { min: 450, max: 700, step: 1 },
     reachMm: { min: 300, max: 520, step: 1 },
@@ -146,6 +159,7 @@ export const RANGES = {
   },
 } as const satisfies {
   htaDeg: NumericRange;
+  hoodOffsetMm: NumericRange;
   frame: Record<'stackMm' | 'reachMm', NumericRange>;
   stem: Record<keyof StemSpec, NumericRange>;
   bar: Record<Exclude<keyof HandlebarSpec, 'name' | 'widthMode'>, NumericRange>;

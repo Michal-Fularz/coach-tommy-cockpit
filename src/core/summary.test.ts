@@ -91,6 +91,19 @@ describe('summarizeDelta', () => {
       'Hoods move 10 mm longer and 5 mm lower; drops sit 10 mm longer, 5 mm lower, and 20 mm wider.',
     );
   });
+
+  it('handles hoods-only reach shift (lever offset on identical cockpit) and differing hoods vs drops reach', () => {
+    const leverOnly = makeDelta({ hoods: { dx: 15 } });
+    expect(summarizeDelta(leverOnly)).toBe('Hoods move 15 mm longer.');
+
+    const stemPlusLever = makeDelta({
+      hoods: { dx: 19.3915, dy: -16.6481, dw: 0 },
+      drops: { dx: 12.3915, dy: -16.6481, dw: 0 },
+    });
+    expect(summarizeDelta(stemPlusLever)).toBe(
+      'Hoods move 19 mm longer and 17 mm lower; drops sit 12 mm longer and 17 mm lower.',
+    );
+  });
 });
 
 describe('summary helpers', () => {

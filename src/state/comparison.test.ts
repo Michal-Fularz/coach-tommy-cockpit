@@ -525,3 +525,91 @@ describe('two-bike BB-aligned reducer actions and invariants', () => {
     expect(apply(base, { type: 'LOAD_STATE', state: invalidTwoSetupFrames })).toBe(base);
   });
 });
+
+describe('lever / hood reach offset reducer actions', () => {
+  it('sets, clamps, omits on 0, ignores non-finite, and preserves integrated cockpits', () => {
+    let state = withIntegrated(createDefaultScenario());
+    expect(requireSetup(state, 'B').hoodOffsetMm).toBeUndefined();
+
+    state = apply(state, { type: 'SET_HOOD_OFFSET', setupId: 'B', value: 15 });
+    expect(requireSetup(state, 'B').hoodOffsetMm).toBe(15);
+    expect(requireSetup(state, 'B').integratedPresetId).toBe('test-integrated');
+
+    const clampedHigh = apply(state, { type: 'SET_HOOD_OFFSET', setupId: 'B', value: 99 });
+    expect(requireSetup(clampedHigh, 'B').hoodOffsetMm).toBe(20);
+
+    const clampedZero = apply(state, { type: 'SET_HOOD_OFFSET', setupId: 'B', value: -5 });
+    expect(requireSetup(clampedZero, 'B').hoodOffsetMm).toBeUndefined();
+    expect('hoodOffsetMm' in requireSetup(clampedZero, 'B')).toBe(false);
+
+    expect(apply(state, { type: 'SET_HOOD_OFFSET', setupId: 'B', value: Number.NaN })).toBe(state);
+    expect(apply(state, { type: 'SET_HOOD_OFFSET', setupId: 'B', value: 15 })).toBe(state);
+  });
+
+  it('preserves hoodOffsetMm across bar/cockpit presets, COPY_A_TO_B, SWAP_A_B, ADD_THIRD_SETUP, and ENABLE_SECOND_BIKE', () => {
+    let state = createDefaultScenario();
+    state = apply(state, { type: 'SET_HOOD_OFFSET', setupId: 'A', value: 8 });
+    state = apply(state, { type: 'SET_HOOD_OFFSET', setupId: 'B', value: 15 });
+
+    // Applying a handlebar preset preserves lever offset
+    state = apply(state, {
+      type: 'APPLY_HANDLEBAR_PRESET',
+      setupId: 'A',
+      name: 'PRO PLT 38',
+      spec: {
+        widthMm: 380,
+        widthMode: 'hood-cc',
+        reachMm: 75,
+        dropMm: 128,
+        riseMm: 0,
+        flareDeg: 0,
+        backsweepDeg: 0,
+      },
+    });
+    expect(requireSetup(state, 'A').hoodOffsetMm).toBe(8);
+
+    // Applying an integrated cockpit preset preserves lever offset
+    state = apply(state, {
+      type: 'APPLY_COCKPIT_PRESET',
+      setupId: 'B',
+      presetId: 'test-integrated',
+      name: 'Test Integrated',
+      stem: { lengthMm: 100, angleDeg: -6, clampStackMm: 40 },
+      bar: {
+        widthMm: 420,
+        widthMode: 'hood-cc',
+        reachMm: 70,
+        dropMm: 115,
+        riseMm: 0,
+        flareDeg: 5,
+        backsweepDeg: 0,
+      },
+    });
+    expect(requireSetup(state, 'B').hoodOffsetMm).toBe(15);
+
+    const swapped = apply(state, { type: 'SWAP_A_B' });
+    expect(requireSetup(swapped, 'A').hoodOffsetMm).toBe(15);
+    expect(requireSetup(swapped, 'B').hoodOffsetMm).toBe(8);
+
+    const copied = apply(state, { type: 'COPY_A_TO_B' });
+    expect(requireSetup(copied, 'B').hoodOffsetMm).toBe(8);
+
+    const withThird = apply(state, { type: 'ADD_THIRD_SETUP' });
+    expect(requireSetup(withThird, 'C').hoodOffsetMm).toBe(15);
+
+    const withBike2 = apply(state, {
+      type: 'ENABLE_SECOND_BIKE',
+      bike1: { stackMm: 583, reachMm: 405, htaDeg: 70.5 },
+      bike2: { name: 'Fuji', stackMm: 592, reachMm: 379, htaDeg: 72 },
+      setupC: {
+        stem: requireSetup(state, 'B').stem,
+        bar: requireSetup(state, 'B').bar,
+        hoodOffsetMm: 12,
+      },
+    });
+    expect(requireSetup(withBike2, 'C').hoodOffsetMm).toBe(12);
+    const loaded = apply(createDefaultScenario(), { type: 'LOAD_STATE', state: withBike2 });
+    expect(requireSetup(loaded, 'A').hoodOffsetMm).toBe(8);
+    expect(requireSetup(loaded, 'C').hoodOffsetMm).toBe(12);
+  });
+});

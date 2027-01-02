@@ -217,6 +217,7 @@ function cloneComparison(state: ComparisonState): ComparisonState {
       stem: { ...setup.stem },
       bar: { ...setup.bar },
       ...(setup.integratedPresetId ? { integratedPresetId: setup.integratedPresetId } : {}),
+      ...(setup.hoodOffsetMm ? { hoodOffsetMm: setup.hoodOffsetMm } : {}),
     })),
     ...(state.frames ? { frames: cloneBikeFrames(state.frames) } : {}),
   };

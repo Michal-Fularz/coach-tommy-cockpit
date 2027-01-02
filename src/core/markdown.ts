@@ -1,3 +1,4 @@
+import { findLeverPresetByOffset } from '../data/leverPresets';
 import { computeComparisonKinematics, computeDelta } from './kinematics';
 import { formatFixed, formatNumber, formatSigned, formatSweep } from './format';
 import { summarizeDelta } from './summary';
@@ -28,6 +29,12 @@ function describeSetup(setup: CockpitSetup, kinematics: SetupKinematics): string
     `- Handlebar: ${barName} — ${formatNumber(bar.widthMm)} mm ${WIDTH_MODE_LABEL[bar.widthMode]} · ${formatNumber(bar.reachMm)} mm reach · ${formatNumber(bar.dropMm)} mm drop · ${formatNumber(bar.riseMm)} mm rise · ${formatNumber(bar.flareDeg)}° flare · ${formatSweep(bar.backsweepDeg)}`,
     `- Widths: Hood C-C ${formatFixed(kinematics.widths.hoodCcMm)} mm · Drop C-C ${formatFixed(kinematics.widths.dropsCcMm)} mm · Drop O-O ${formatFixed(kinematics.widths.dropsOoMm)} mm`,
   ];
+  const hoodOffsetMm = setup.hoodOffsetMm ?? 0;
+  if (hoodOffsetMm > 0) {
+    const preset = findLeverPresetByOffset(hoodOffsetMm);
+    const label = preset ? preset.name : 'Custom';
+    lines.push(`- Lever hood offset (estimate): +${formatNumber(hoodOffsetMm)} mm (${label})`);
+  }
   return lines;
 }
 
@@ -130,6 +137,12 @@ export function toMarkdown(state: ComparisonState): string {
 
   lines.push('## Deltas');
   lines.push('');
+  if (state.setups.some((setup) => (setup.hoodOffsetMm ?? 0) > 0)) {
+    lines.push(
+      '*Note: Hoods ΔX includes estimated lever hood reach offsets; actual hand position varies with bar bend and lever clamp height.*',
+    );
+    lines.push('');
+  }
   const deltaRows = deltaTable(
     comparisons.map(({ label, delta }) => ({ label, delta })),
   );

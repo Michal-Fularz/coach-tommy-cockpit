@@ -253,6 +253,46 @@ describe('encodeState / decodeHash', () => {
     };
     expect(() => encodeState(invalid)).toThrow(/frames without 3 setups/i);
   });
+
+  it('omits h= when all hood offsets are 0 and round-trips non-zero hood offsets in v1 and v2 URLs', () => {
+    const base = createDefaultScenario();
+    expect(encodeState(base)).not.toContain('h=');
+
+    const v1WithHoods: ComparisonState = {
+      ...base,
+      setups: [
+        base.setups[0]!,
+        { ...base.setups[1]!, hoodOffsetMm: 15 },
+      ],
+    };
+    const encodedV1 = encodeState(v1WithHoods);
+    expect(encodedV1).toBe(
+      `#v=1&hta=70.5&a=${DEFAULT_TOKEN}&b=${DEFAULT_B_TOKEN}&h=0,15`,
+    );
+    const decodedV1 = roundTrip(v1WithHoods);
+    expect(decodedV1.setups[0]?.hoodOffsetMm).toBeUndefined();
+    expect('hoodOffsetMm' in (decodedV1.setups[0] ?? {})).toBe(false);
+    expect(decodedV1.setups[1]?.hoodOffsetMm).toBe(15);
+
+    const v2WithHoods: ComparisonState = {
+      ...base,
+      setups: [
+        { ...base.setups[0]!, hoodOffsetMm: 8 },
+        base.setups[1]!,
+        { ...createGenericSetup('C'), label: 'Fuji', hoodOffsetMm: 12 },
+      ],
+      frames: {
+        bike1: { name: 'Terrel', stackMm: 583, reachMm: 405 },
+        bike2: { name: 'Fuji', stackMm: 592, reachMm: 379, htaDeg: 72 },
+      },
+    };
+    const encodedV2 = encodeState(v2WithHoods);
+    expect(encodedV2).toContain('&h=8,0,12');
+    const decodedV2 = roundTrip(v2WithHoods);
+    expect(decodedV2.setups[0]?.hoodOffsetMm).toBe(8);
+    expect(decodedV2.setups[1]?.hoodOffsetMm).toBeUndefined();
+    expect(decodedV2.setups[2]?.hoodOffsetMm).toBe(12);
+  });
 });
 
 describe('decodeHash strict validation', () => {
@@ -295,6 +335,12 @@ describe('decodeHash strict validation', () => {
     ['empty field', `#v=1&hta=70.5&a=90,,10,10,40,420,cc,70,115,0,5,3&b=${DEFAULT_B_TOKEN}`],
     ['encoded dash out of range', `#v=1&hta=70.5&a=%2D6,-6,10,10,40,420,cc,70,115,0,5,3&b=${DEFAULT_B_TOKEN}`],
     ['encoded whitespace token', `#v=1&hta=70.5&a=90,%206,10,10,40,420,cc,70,115,0,5,3&b=${DEFAULT_B_TOKEN}`],
+    ['h wrong count (1 for 2 setups)', `#v=1&hta=70.5&a=${DEFAULT_TOKEN}&b=${DEFAULT_B_TOKEN}&h=15`],
+    ['h wrong count (3 for 2 setups)', `#v=1&hta=70.5&a=${DEFAULT_TOKEN}&b=${DEFAULT_B_TOKEN}&h=0,12,15`],
+    ['h non-numeric value', `#v=1&hta=70.5&a=${DEFAULT_TOKEN}&b=${DEFAULT_B_TOKEN}&h=0,abc`],
+    ['h negative value', `#v=1&hta=70.5&a=${DEFAULT_TOKEN}&b=${DEFAULT_B_TOKEN}&h=-1,12`],
+    ['h above max (>20)', `#v=1&hta=70.5&a=${DEFAULT_TOKEN}&b=${DEFAULT_B_TOKEN}&h=0,25`],
+    ['v2 h wrong count', `#v=2&f1=583,405,70.5&f2=592,379,72&a=${DEFAULT_TOKEN}&b=${DEFAULT_B_TOKEN}&c=${DEFAULT_TOKEN}&h=0,15`],
   ];
 
   malformed.forEach(([name, hash]) => {

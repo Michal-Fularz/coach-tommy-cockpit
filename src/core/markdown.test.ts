@@ -82,4 +82,29 @@ describe('toMarkdown', () => {
     expect(markdown).toContain('3° backsweep');
     expect(markdown).not.toContain('−4° backsweep');
   });
+
+  it('includes lever hood offset lines and Deltas estimate note only when active', () => {
+    const base = createDefaultScenario();
+    expect(toMarkdown(base)).not.toContain('Lever hood offset');
+    expect(toMarkdown(base)).not.toContain('estimated lever hood reach offsets');
+
+    const withHoods: ComparisonState = {
+      ...base,
+      setups: [
+        { ...base.setups[0]!, hoodOffsetMm: 8 },
+        { ...base.setups[1]!, hoodOffsetMm: 15 },
+        { ...createGenericSetup('C'), hoodOffsetMm: 10 },
+      ],
+    };
+    const markdown = toMarkdown(withHoods);
+    expect(markdown).toContain(
+      '- Lever hood offset (estimate): +8 mm (Shimano mechanical (105 / Ultegra / Dura-Ace))',
+    );
+    expect(markdown).toContain(
+      '- Lever hood offset (estimate): +15 mm (SRAM AXS (Red / Force / Rival))',
+    );
+    expect(markdown).toContain('- Lever hood offset (estimate): +10 mm (Custom)');
+    expect(markdown).toContain('Hoods ΔX includes estimated lever hood reach offsets');
+    expect(markdown).toContain('+19.4');
+  });
 });

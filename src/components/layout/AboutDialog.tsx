@@ -70,6 +70,12 @@ export function AboutDialog({ open, onClose }: { open: boolean; onClose: () => v
               separate drop outsweep are not modelled.
             </li>
             <li>
+              <strong className="text-ink">Lever / hood reach offsets (optional estimate):</strong>{' '}
+              off by default (0 mm, bare tube). Enabling a lever preset or custom offset (0–20 mm)
+              shifts Hoods X forward only — Clamp, Tops, Drops and widths stay unchanged. Actual
+              hand position varies with handlebar bend and lever clamp height.
+            </li>
+            <li>
               Integrated cockpits are fixed presets using the brand&apos;s effective stem
               length/angle and bar geometry; editing a stem or bar field detaches to custom.
             </li>

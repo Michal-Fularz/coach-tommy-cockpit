@@ -56,6 +56,7 @@ export interface EnableSecondBikeAction {
     stem: StemSpec;
     bar: HandlebarSpec;
     integratedPresetId?: string;
+    hoodOffsetMm?: number;
   };
 }
 
@@ -74,6 +75,7 @@ export type ComparisonAction =
   | { type: 'SET_WIDTH_MODE'; setupId: SetupId; mode: WidthMode }
   | { type: 'SET_STEM_FIELD'; setupId: SetupId; field: StemField; value: number }
   | { type: 'SET_BAR_FIELD'; setupId: SetupId; field: BarNumericField; value: number }
+  | { type: 'SET_HOOD_OFFSET'; setupId: SetupId; value: number }
   | ApplyHandlebarPresetAction
   | ApplyStemPresetAction
   | ApplyCockpitPresetAction
@@ -114,6 +116,7 @@ function cloneSetup(setup: CockpitSetup): CockpitSetup {
     stem: { ...setup.stem },
     bar: { ...setup.bar },
     ...(setup.integratedPresetId ? { integratedPresetId: setup.integratedPresetId } : {}),
+    ...(setup.hoodOffsetMm ? { hoodOffsetMm: setup.hoodOffsetMm } : {}),
   };
 }
 
@@ -141,8 +144,9 @@ function updateSetup(
   let changed = false;
   const setups = state.setups.map((setup) => {
     if (setup.id !== setupId) return setup;
-    changed = true;
-    return updater(setup);
+    const next = updater(setup);
+    if (next !== setup) changed = true;
+    return next;
   });
   if (!changed) return state;
   return { ...state, setups };
@@ -207,6 +211,20 @@ export function comparisonReducer(
         return { ...detached, bar: { ...barRest, [action.field]: value } };
       });
     }
+    case 'SET_HOOD_OFFSET': {
+      const value = clampValue(action.value, RANGES.hoodOffsetMm);
+      if (value === null) return state;
+      return updateSetup(state, action.setupId, (setup) => {
+        const current = setup.hoodOffsetMm ?? 0;
+        if (current === value) return setup;
+        if (value === 0) {
+          const { hoodOffsetMm: _removed, ...rest } = setup;
+          void _removed;
+          return rest;
+        }
+        return { ...setup, hoodOffsetMm: value };
+      });
+    }
     case 'APPLY_HANDLEBAR_PRESET': {
       return updateSetup(state, action.setupId, (setup) => {
         const detached = withoutIntegrated(setup);
@@ -261,6 +279,7 @@ export function comparisonReducer(
         ...(setupA.integratedPresetId
           ? { integratedPresetId: setupA.integratedPresetId }
           : {}),
+        ...(setupA.hoodOffsetMm ? { hoodOffsetMm: setupA.hoodOffsetMm } : {}),
       }));
     }
     case 'SWAP_A_B': {
@@ -279,6 +298,7 @@ export function comparisonReducer(
               ...(setupB.integratedPresetId
                 ? { integratedPresetId: setupB.integratedPresetId }
                 : {}),
+              ...(setupB.hoodOffsetMm ? { hoodOffsetMm: setupB.hoodOffsetMm } : {}),
             };
           }
           if (setup.id === 'B') {
@@ -290,6 +310,7 @@ export function comparisonReducer(
               ...(setupA.integratedPresetId
                 ? { integratedPresetId: setupA.integratedPresetId }
                 : {}),
+              ...(setupA.hoodOffsetMm ? { hoodOffsetMm: setupA.hoodOffsetMm } : {}),
             };
           }
           return setup;
@@ -308,6 +329,7 @@ export function comparisonReducer(
         ...(setupB.integratedPresetId
           ? { integratedPresetId: setupB.integratedPresetId }
           : {}),
+        ...(setupB.hoodOffsetMm ? { hoodOffsetMm: setupB.hoodOffsetMm } : {}),
       };
       return { ...state, setups: [...state.setups, setupC] };
     }
@@ -352,6 +374,7 @@ export function comparisonReducer(
         ...(sourceC.integratedPresetId
           ? { integratedPresetId: sourceC.integratedPresetId }
           : {}),
+        ...(sourceC.hoodOffsetMm ? { hoodOffsetMm: sourceC.hoodOffsetMm } : {}),
       };
 
       const nextSetups = [...state.setups.slice(0, 2), setupC];

@@ -27,9 +27,16 @@ export interface KpiStripProps {
   selectedIndex: number;
   onSelect: (index: number) => void;
   compact?: boolean;
+  hasHoodOffset?: boolean;
 }
 
-export function KpiStrip({ comparisons, selectedIndex, onSelect, compact = false }: KpiStripProps) {
+export function KpiStrip({
+  comparisons,
+  selectedIndex,
+  onSelect,
+  compact = false,
+  hasHoodOffset = false,
+}: KpiStripProps) {
   const selected = comparisons[selectedIndex] ?? comparisons[0];
   if (!selected) return null;
   const color = SETUP_VISUALS[selected.setupId].color;
@@ -67,6 +74,7 @@ export function KpiStrip({ comparisons, selectedIndex, onSelect, compact = false
               </div>
               <div className="text-[10px] leading-tight text-muted">
                 {tileDirection(tile.axis, hoods)}
+                {hasHoodOffset && tile.axis === 'x' ? ' (est.)' : ''}
               </div>
             </div>
           ))}
@@ -117,7 +125,14 @@ export function KpiStrip({ comparisons, selectedIndex, onSelect, compact = false
               className="absolute inset-y-0 left-0 w-[3px]"
               style={{ background: color }}
             />
-            <div className="eyebrow text-muted">{tile.eyebrow}</div>
+            <div className="flex items-center justify-between gap-1.5">
+              <div className="eyebrow text-muted">{tile.eyebrow}</div>
+              {hasHoodOffset && tile.axis === 'x' && (
+                <span className="rounded-full border border-border-strong bg-bg px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide text-teal-dark">
+                  Est.
+                </span>
+              )}
+            </div>
             <div className="mt-1 flex flex-wrap items-baseline gap-x-1.5">
               <span className="text-2xl font-semibold leading-none tabular text-ink">
                 {tileValue(tile.axis, hoods)}
