@@ -188,12 +188,20 @@ export type UserPreset =
   | { id: string; kind: 'handlebar'; name: string; savedAt: string; spec: BarGeometry }
   | { id: string; kind: 'stem'; name: string; savedAt: string; spec: StemFitGeometry };
 
+export interface SavedComparison {
+  id: string;
+  name: string;
+  savedAt: string;
+  state: ComparisonState;
+}
+
 export interface ExportBundleV1 {
   schema: 'coach-tommy-cockpit/export';
   version: 1;
   exportedAt: string;
   comparison: ComparisonState;
   userPresets: UserPreset[];
+  savedComparisons?: SavedComparison[];
 }
 
 export interface ExportBundleV2 {
@@ -202,6 +210,7 @@ export interface ExportBundleV2 {
   exportedAt: string;
   comparison: ComparisonState;
   userPresets: UserPreset[];
+  savedComparisons?: SavedComparison[];
 }
 
 export type ExportBundle = ExportBundleV1 | ExportBundleV2;

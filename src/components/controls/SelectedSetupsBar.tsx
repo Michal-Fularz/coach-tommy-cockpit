@@ -1,4 +1,4 @@
-import { Bike, Compass, Pencil, Plus, SlidersHorizontal, Trash2 } from 'lucide-react';
+import { Bike, Bookmark, Compass, Pencil, Plus, SlidersHorizontal, Trash2 } from 'lucide-react';
 import { formatNumber } from '../../core/format';
 import type { BikeFrames, CockpitSetup, SetupId } from '../../core/types';
 import { SETUP_VISUALS, WIDTH_MODE_LABELS } from '../../data/defaultScenario';
@@ -9,6 +9,8 @@ export interface SelectedSetupsBarProps {
   htaDeg: number;
   frames?: BikeFrames;
   advancedMode: boolean;
+  savedCount: number;
+  onOpenGarage: () => void;
   onToggleAdvanced: () => void;
   onStartWizard: () => void;
   onEditPart: (setupId: SetupId, part: 'stem' | 'bar') => void;
@@ -24,6 +26,8 @@ export function SelectedSetupsBar({
   htaDeg,
   frames,
   advancedMode,
+  savedCount,
+  onOpenGarage,
   onToggleAdvanced,
   onStartWizard,
   onEditPart,
@@ -41,6 +45,19 @@ export function SelectedSetupsBar({
       <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
         <div className="eyebrow text-muted">Selected cockpit parts</div>
         <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={onOpenGarage}
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-border-strong bg-card px-3 text-xs font-semibold text-ink transition-colors hover:bg-bg"
+          >
+            <Bookmark size={14} aria-hidden="true" />
+            <span>My Garage</span>
+            {savedCount > 0 && (
+              <span className="rounded-full bg-[var(--setup-a-soft)] px-1.5 py-px text-[11px] font-semibold tabular text-teal-dark">
+                {savedCount}
+              </span>
+            )}
+          </button>
           <button
             type="button"
             onClick={onStartWizard}

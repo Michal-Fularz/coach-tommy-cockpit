@@ -13,6 +13,7 @@ import { SelectedSetupsBar } from './components/controls/SelectedSetupsBar';
 import { HandlebarSelector, StemSelector } from './components/controls/PartPickers';
 import { CollapsibleSection } from './components/controls/AdvancedPanel';
 import { FrameEditorModal } from './components/controls/FrameEditorModal';
+import { GarageModal } from './components/controls/GarageModal';
 import { SecondBikeModal } from './components/controls/SecondBikeModal';
 import { EntryScreen } from './components/onboarding/EntryScreen';
 import { SetupWizard } from './components/onboarding/SetupWizard';
@@ -20,17 +21,26 @@ import { KpiStrip } from './components/readout/KpiStrip';
 import { SetupCards } from './components/readout/SetupCards';
 import { DeltaTable } from './components/readout/DeltaTable';
 import { toMarkdown } from './core/markdown';
-import type { CatalogPreset, ComparisonState, SetupId, UserPreset } from './core/types';
+import type {
+  CatalogPreset,
+  ComparisonState,
+  SavedComparison,
+  SetupId,
+  UserPreset,
+} from './core/types';
 import {
   createExportBundle,
+  createSavedComparisonId,
+  createSavedComparisonStore,
   createUserPresetId,
   createUserPresetStore,
   exportFilename,
+  mergeSavedComparisons,
   mergeUserPresets,
   parseImportText,
   serializeExportBundle,
 } from './data/storage';
-import type { UserPresetStore } from './data/storage';
+import type { SavedComparisonStore, UserPresetStore } from './data/storage';
 import { comparisonReducer, deriveComparison } from './state/comparison';
 import { useMediaQuery } from './hooks/useMediaQuery';
 import {
@@ -64,6 +74,7 @@ export default function App() {
   const [activeSetupId, setActiveSetupId] = useState<SetupId>('A');
   const [selectedComparisonIndex, setSelectedComparisonIndex] = useState(0);
   const [presetPickerOpen, setPresetPickerOpen] = useState(false);
+  const [garageOpen, setGarageOpen] = useState(false);
   const [customPresetKind, setCustomPresetKind] = useState<'handlebar' | 'stem' | null>(null);
   const [deltaDrawerOpen, setDeltaDrawerOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
@@ -88,12 +99,22 @@ export default function App() {
 
   const [presetStore] = useState<UserPresetStore>(() => createUserPresetStore());
   const [userPresets, setUserPresets] = useState<UserPreset[]>([]);
+  const [savedComparisonStore] = useState<SavedComparisonStore>(() =>
+    createSavedComparisonStore(),
+  );
+  const [savedComparisons, setSavedComparisons] = useState<SavedComparison[]>([]);
 
   useEffect(() => {
     const result = presetStore.read();
     setUserPresets(result.presets);
     if (result.notice) showToast(result.notice);
   }, [presetStore, showToast]);
+
+  useEffect(() => {
+    const result = savedComparisonStore.read();
+    setSavedComparisons(result.comparisons);
+    if (result.notice && !presetStore.isFallback()) showToast(result.notice);
+  }, [savedComparisonStore, presetStore, showToast]);
 
   useUrlSync(state, viewMode === 'compare');
 
@@ -268,6 +289,50 @@ export default function App() {
     showToast(result.notice ?? 'Deleted preset.');
   };
 
+  const handleSaveComparison = (name: string) => {
+    const entry: SavedComparison = {
+      id: createSavedComparisonId(),
+      name,
+      savedAt: new Date().toISOString(),
+      state,
+    };
+    const result = savedComparisonStore.write([entry, ...savedComparisons]);
+    setSavedComparisons(result.comparisons);
+    if (result.notice) {
+      showToast(`${result.notice} Saved "${name}" for this session.`);
+    } else {
+      showToast(`Saved "${name}" to My Garage.`);
+    }
+  };
+
+  const handleLoadSavedComparison = (item: SavedComparison) => {
+    dispatch({ type: 'LOAD_STATE', state: item.state });
+    setActiveSetupId('A');
+    setSelectedComparisonIndex(0);
+    setGarageOpen(false);
+    setViewMode('compare');
+    showToast(`Loaded "${item.name}" from My Garage.`);
+  };
+
+  const handleRenameSavedComparison = (id: string, name: string) => {
+    const next = savedComparisons.map((item) =>
+      item.id === id ? { ...item, name } : item,
+    );
+    const result = savedComparisonStore.write(next);
+    setSavedComparisons(result.comparisons);
+    showToast(result.notice ?? `Renamed comparison to "${name}".`);
+  };
+
+  const handleDeleteSavedComparison = (id: string) => {
+    const target = savedComparisons.find((item) => item.id === id);
+    const next = savedComparisons.filter((item) => item.id !== id);
+    const result = savedComparisonStore.write(next);
+    setSavedComparisons(result.comparisons);
+    showToast(
+      result.notice ?? `Deleted "${target?.name ?? 'comparison'}" from My Garage.`,
+    );
+  };
+
   const handleShare = async () => {
     const result = await shareComparisonLink(state);
     if (result === 'shared') showToast('Share link sent.');
@@ -284,7 +349,7 @@ export default function App() {
 
   const handleExportJson = () => {
     const now = new Date();
-    const bundle = createExportBundle(state, userPresets, now);
+    const bundle = createExportBundle(state, userPresets, now, savedComparisons);
     const text = serializeExportBundle(bundle);
     try {
       const blob = new Blob([text], { type: 'application/json' });
@@ -319,6 +384,16 @@ export default function App() {
     const merge = mergeUserPresets(userPresets, result.userPresets);
     const writeResult = presetStore.write(merge.merged);
     setUserPresets(writeResult.presets);
+    let garageSummary = '';
+    if (result.savedComparisons.length > 0) {
+      const garageMerge = mergeSavedComparisons(savedComparisons, result.savedComparisons);
+      const garageWrite = savedComparisonStore.write(garageMerge.merged);
+      setSavedComparisons(garageWrite.comparisons);
+      const garageTotal = garageMerge.addedCount + garageMerge.updatedCount;
+      if (garageTotal > 0) {
+        garageSummary = ` · ${garageMerge.addedCount} new, ${garageMerge.updatedCount} updated garage comparison${garageTotal === 1 ? '' : 's'}`;
+      }
+    }
     setActiveSetupId('A');
     setSelectedComparisonIndex(0);
     setViewMode('compare');
@@ -326,7 +401,7 @@ export default function App() {
       merge.addedCount + merge.updatedCount > 0
         ? ` · ${merge.addedCount} new, ${merge.updatedCount} updated preset${merge.addedCount + merge.updatedCount === 1 ? '' : 's'}`
         : '';
-    showToast(`${result.comparison.setups.length} setups imported${presetSummary}.`);
+    showToast(`${result.comparison.setups.length} setups imported${presetSummary}${garageSummary}.`);
   };
 
   const compactFooter = !isDesktopWide ? (
@@ -481,6 +556,8 @@ export default function App() {
       htaDeg={state.htaDeg}
       frames={state.frames}
       advancedMode={advancedMode}
+      savedCount={savedComparisons.length}
+      onOpenGarage={() => setGarageOpen(true)}
       onToggleAdvanced={() => setAdvancedMode((prev) => !prev)}
       onStartWizard={() => handleStartWizard('compare')}
       onEditPart={(setupId, part) => {
@@ -512,9 +589,11 @@ export default function App() {
           mode={viewMode}
           advancedMode={advancedMode}
           isBbAligned={isBbAligned}
+          savedCount={savedComparisons.length}
           htaDeg={state.htaDeg}
           onSetHta={(value) => dispatch({ type: 'SET_HTA', value })}
           onShare={handleShare}
+          onOpenGarage={() => setGarageOpen(true)}
           onStartWizard={() => handleStartWizard('compare')}
           onToggleAdvanced={() => setAdvancedMode((prev) => !prev)}
           onCopyAToB={handleCopyAToB}
@@ -528,6 +607,9 @@ export default function App() {
 
         {viewMode === 'entry' && (
           <EntryScreen
+            savedComparisons={savedComparisons}
+            onLoadSaved={handleLoadSavedComparison}
+            onOpenGarage={() => setGarageOpen(true)}
             onStartWizard={() => handleStartWizard('entry')}
             onOpenExample={handleOpenExample}
             onOpenExpertMode={handleOpenExpertMode}
@@ -631,6 +713,18 @@ export default function App() {
         onApplyCatalog={handleApplyCatalog}
         onApplyUserPreset={handleApplyUserPreset}
         onDeleteUserPreset={handleDeleteUserPreset}
+      />
+
+      <GarageModal
+        open={garageOpen}
+        onClose={() => setGarageOpen(false)}
+        savedComparisons={savedComparisons}
+        canSave={viewMode === 'compare'}
+        currentState={viewMode === 'compare' ? state : undefined}
+        onSaveCurrent={handleSaveComparison}
+        onLoad={handleLoadSavedComparison}
+        onRename={handleRenameSavedComparison}
+        onDelete={handleDeleteSavedComparison}
       />
 
       <CustomPresetDialog

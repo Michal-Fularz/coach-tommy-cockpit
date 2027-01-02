@@ -1,16 +1,27 @@
 import { describe, expect, it } from 'vitest';
-import { isValidUserPreset } from '../core/validation';
-import type { BarGeometry, ComparisonState, ExportBundle, StemFitGeometry, UserPreset } from '../core/types';
+import { isValidSavedComparison, isValidUserPreset } from '../core/validation';
+import type {
+  BarGeometry,
+  ComparisonState,
+  ExportBundle,
+  SavedComparison,
+  StemFitGeometry,
+  UserPreset,
+} from '../core/types';
 import { createDefaultScenario, createGenericSetup } from './defaultScenario';
 import {
   createExportBundle,
+  createSavedComparisonId,
+  createSavedComparisonStore,
   createUserPresetId,
   createUserPresetStore,
   EXPORT_SCHEMA,
   exportFilename,
+  mergeSavedComparisons,
   mergeUserPresets,
   parseImportText,
   parseUserPresetList,
+  SAVED_COMPARISONS_KEY,
   serializeExportBundle,
   USER_PRESETS_KEY,
   validateImportBundle,
@@ -516,5 +527,171 @@ describe('JSON import validation and merge', () => {
     expect(result.merged.find((preset) => preset.id === 'user-shared')?.name).toBe(
       'Updated name',
     );
+  });
+});
+
+function makeSavedComparison(
+  id = 'comp-test-1',
+  name = 'Terrel stem swap',
+  savedAt = '2027-01-02T10:00:00.000Z',
+  state: ComparisonState = createDefaultScenario(),
+): SavedComparison {
+  return { id, name, savedAt, state };
+}
+
+function makeTwoBikeState(): ComparisonState {
+  const base = createDefaultScenario();
+  return {
+    ...base,
+    setups: [...base.setups, { ...createGenericSetup('C'), label: 'Fuji Jari 56' }],
+    frames: {
+      bike1: { name: 'Terrel CF M', stackMm: 583, reachMm: 405 },
+      bike2: { name: 'Fuji Jari 56', stackMm: 592, reachMm: 379, htaDeg: 72 },
+    },
+  };
+}
+
+describe('saved comparison store, ids, merge, and export/import', () => {
+  const now = new Date('2027-01-02T12:34:56.000Z');
+
+  it('generates unique kebab-case comparison ids', () => {
+    const ids = new Set(Array.from({ length: 20 }, () => createSavedComparisonId()));
+    expect(ids.size).toBe(20);
+    for (const id of ids) {
+      expect(id).toMatch(/^comp-[a-z0-9-]+$/);
+    }
+  });
+
+  it('reads, writes, and deep-clones saved comparisons in localStorage', () => {
+    const storage = new MemoryStorage();
+    const store = createSavedComparisonStore({ storage });
+    expect(store.read()).toEqual({ comparisons: [] });
+
+    const entry = makeSavedComparison('comp-two-bike', 'Terrel vs Fuji', '2027-01-02T10:00:00.000Z', makeTwoBikeState());
+    expect(isValidSavedComparison(entry)).toBe(true);
+
+    const write = store.write([entry]);
+    expect(write.notice).toBeUndefined();
+    expect(storage.data.has(SAVED_COMPARISONS_KEY)).toBe(true);
+
+    // Mutating returned object does not leak into store
+    write.comparisons[0]!.state.htaDeg = 75;
+    write.comparisons[0]!.state.frames!.bike1.stackMm = 650;
+
+    const read = store.read();
+    expect(read.notice).toBeUndefined();
+    expect(read.comparisons).toHaveLength(1);
+    expect(read.comparisons[0]!.state.htaDeg).toBe(70.5);
+    expect(read.comparisons[0]!.state.frames?.bike1.stackMm).toBe(583);
+  });
+
+  it('filters corrupt entries, recovers from corrupt JSON/non-array, and falls back when storage fails', () => {
+    const storage = new MemoryStorage();
+    const valid = makeSavedComparison('comp-valid', 'Valid build');
+    storage.setItem(
+      SAVED_COMPARISONS_KEY,
+      JSON.stringify([valid, { id: 'bad', name: 'x' }, null]),
+    );
+    const store = createSavedComparisonStore({ storage });
+    expect(store.read()).toEqual({ comparisons: [valid] });
+
+    storage.setItem(SAVED_COMPARISONS_KEY, '{corrupt');
+    const corruptRead = store.read();
+    expect(corruptRead.comparisons).toEqual([]);
+    expect(corruptRead.notice).toContain('could not be read');
+    expect(storage.data.has(SAVED_COMPARISONS_KEY)).toBe(false);
+
+    storage.setItem(SAVED_COMPARISONS_KEY, JSON.stringify({ not: 'array' }));
+    const nonArrayRead = store.read();
+    expect(nonArrayRead.comparisons).toEqual([]);
+    expect(nonArrayRead.notice).toBeDefined();
+
+    const fallbackStore = createSavedComparisonStore({ storage: null });
+    expect(fallbackStore.isFallback()).toBe(true);
+    const firstFallback = fallbackStore.read();
+    expect(firstFallback.comparisons).toEqual([]);
+    expect(firstFallback.notice).toContain('unavailable');
+    fallbackStore.write([valid]);
+    expect(fallbackStore.read()).toEqual({ comparisons: [valid] });
+
+    const failSetStorage = new MemoryStorage();
+    const failSetStore = createSavedComparisonStore({ storage: failSetStorage });
+    failSetStore.read();
+    failSetStorage.failOnSet = true;
+    const writeFallback = failSetStore.write([valid]);
+    expect(writeFallback.notice).toContain('unavailable');
+    expect(failSetStore.isFallback()).toBe(true);
+    expect(failSetStore.read().comparisons).toEqual([valid]);
+
+    const failGetStorage = new MemoryStorage();
+    failGetStorage.failOnGet = true;
+    const failGetStore = createSavedComparisonStore({ storage: failGetStorage });
+    const getFallback = failGetStore.read();
+    expect(getFallback.comparisons).toEqual([]);
+    expect(getFallback.notice).toContain('unavailable');
+    expect(failGetStore.isFallback()).toBe(true);
+  });
+
+  it('merges saved comparisons by id while preserving local-only entries', () => {
+    const existing = [
+      makeSavedComparison('comp-shared', 'Old name'),
+      makeSavedComparison('comp-local', 'Local build'),
+    ];
+    const incoming = [
+      makeSavedComparison('comp-shared', 'Updated name'),
+      makeSavedComparison('comp-new', 'Imported build', '2027-01-02T11:00:00.000Z', makeTwoBikeState()),
+    ];
+    const result = mergeSavedComparisons(existing, incoming);
+    expect(result.addedCount).toBe(1);
+    expect(result.updatedCount).toBe(1);
+    expect(result.merged.map((item) => item.id)).toEqual([
+      'comp-shared',
+      'comp-local',
+      'comp-new',
+    ]);
+    expect(result.merged.find((item) => item.id === 'comp-shared')?.name).toBe('Updated name');
+  });
+
+  it('decodes legacy v1/v2 bundles without savedComparisons to [] and round-trips bundles with savedComparisons', () => {
+    const legacyV1 = createExportBundle(createDefaultScenario(), [makeBarPreset()], now);
+    expect('savedComparisons' in legacyV1).toBe(false);
+    const parsedLegacy = parseImportText(serializeExportBundle(legacyV1));
+    expect(parsedLegacy.ok).toBe(true);
+    if (!parsedLegacy.ok) return;
+    expect(parsedLegacy.savedComparisons).toEqual([]);
+
+    const garage = [
+      makeSavedComparison('comp-1', 'Single bike', '2027-01-02T09:00:00.000Z'),
+      makeSavedComparison('comp-2', 'Two bikes', '2027-01-02T11:00:00.000Z', makeTwoBikeState()),
+    ];
+    const bundleWithGarage = createExportBundle(
+      createDefaultScenario(),
+      [makeBarPreset()],
+      now,
+      garage,
+    );
+    expect(bundleWithGarage.version).toBe(1);
+    expect(bundleWithGarage.savedComparisons).toEqual(garage);
+    expect(bundleWithGarage.savedComparisons?.[0]).not.toBe(garage[0]);
+
+    const parsedWithGarage = parseImportText(serializeExportBundle(bundleWithGarage));
+    expect(parsedWithGarage.ok).toBe(true);
+    if (!parsedWithGarage.ok) return;
+    expect(parsedWithGarage.savedComparisons).toEqual(garage);
+    expect(parsedWithGarage.savedComparisons[1]?.state.frames).toEqual(makeTwoBikeState().frames);
+  });
+
+  it('rejects export bundles with invalid savedComparisons', () => {
+    const baseBundle = createExportBundle(createDefaultScenario(), [], now);
+    const nonArray = validateImportBundle({ ...baseBundle, savedComparisons: 'nope' });
+    expect(nonArray.ok).toBe(false);
+    if (!nonArray.ok) expect(nonArray.error).toContain('saved comparisons');
+
+    const badEntry = validateImportBundle({
+      ...baseBundle,
+      savedComparisons: [{ ...makeSavedComparison(), id: 'wrong-prefix' }],
+    });
+    expect(badEntry.ok).toBe(false);
+    if (!badEntry.ok) expect(badEntry.error).toContain('saved comparisons');
   });
 });

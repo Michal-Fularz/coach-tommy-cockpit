@@ -539,4 +539,82 @@ describe('App guided entry, 4-step wizard, and quiet compare flow', () => {
     expect(inputs?.[1]?.value).toBe('');
     expect(inputs?.[2]?.value).toBe('71');
   });
+
+  it('saves, persists across remount on EntryScreen, loads, renames, and deletes comparisons in My Garage', () => {
+    const el = mountApp();
+    // Fresh visit with empty garage does NOT show My Garage card on EntryScreen
+    expect(el.querySelector('[aria-label="My Garage"]')).toBeNull();
+
+    act(() => {
+      findButton(el, /Propain Terrel CF M stem swap/).click();
+    });
+
+    // Open My Garage from SelectedSetupsBar and save current comparison
+    act(() => {
+      findButton(el, 'My Garage').click();
+    });
+    const dialog = document.body.querySelector<HTMLElement>('[role="dialog"]');
+    expect(dialog).not.toBeNull();
+    const saveInput = dialog!.querySelector<HTMLInputElement>('#garage-save-name');
+    expect(saveInput).not.toBeNull();
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+    act(() => {
+      setter?.call(saveInput, 'Terrel race build');
+      saveInput!.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    act(() => {
+      findButton(dialog!, 'Save current comparison').click();
+    });
+    expect(dialog!.textContent).toContain('Terrel race build');
+
+    // Rename it inline
+    act(() => {
+      findButton(dialog!, 'Rename Terrel race build').click();
+    });
+    const renameInput = dialog!.querySelector<HTMLInputElement>(
+      'input[aria-label="Edit name for Terrel race build"]',
+    );
+    expect(renameInput).not.toBeNull();
+    act(() => {
+      setter?.call(renameInput, 'Terrel 100/-17');
+      renameInput!.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    act(() => {
+      findButton(dialog!, 'Save name').click();
+    });
+    expect(dialog!.textContent).toContain('Terrel 100/-17');
+    act(() => {
+      findButton(dialog!, 'Close').click();
+    });
+
+    // Unmount and remount cleanly (simulating reload at Entry screen)
+    act(() => root?.unmount());
+    container?.remove();
+    container = null;
+    root = null;
+    window.history.replaceState(null, '', '/');
+
+    const reloaded = mountApp();
+    const entryGarage = reloaded.querySelector<HTMLElement>('[aria-label="My Garage"]');
+    expect(entryGarage).not.toBeNull();
+    expect(entryGarage!.textContent).toContain('Terrel 100/-17');
+
+    // One-tap load from Entry screen lands in Compare with saved deltas
+    act(() => {
+      findButton(entryGarage!, /Load saved comparison: Terrel 100\/-17/).click();
+    });
+    expect(reloaded.querySelector('[aria-label="Blueprint stage"]')).not.toBeNull();
+    expect(reloaded.textContent).toContain('+12.4 mm');
+    expect(reloaded.textContent).toContain('−16.6 mm');
+
+    // Delete from My Garage modal
+    act(() => {
+      findButton(reloaded, /My Garage/).click();
+    });
+    const secondDialog = document.body.querySelector<HTMLElement>('[role="dialog"]');
+    act(() => {
+      findButton(secondDialog!, 'Delete Terrel 100/-17').click();
+    });
+    expect(secondDialog!.textContent).toContain('Your garage stand is empty.');
+  });
 });
