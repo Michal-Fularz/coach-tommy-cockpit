@@ -34,6 +34,7 @@
 | `H` | Bar rise (mm) | `bar.riseMm` (−10…+60) |
 | `γ` | Bar flare (degrees) | `bar.flareDeg` (0–30) |
 | `β` | Bar top sweep (degrees; `+` = backsweep toward rider, `−` = forward sweep away from rider) | `bar.backsweepDeg` (−10…+15) |
+| `δ_hood` | Optional lever / hood reach offset estimate (mm; default `0` = bare tube / off) | `setup.hoodOffsetMm` (0–20, step 1) |
 | `S_frame` | Frame stack from BB to head-tube top (mm, two-bike mode) | `frame.stackMm` (450–700, step 1) |
 | `R_frame` | Frame reach from BB to head-tube top (mm, two-bike mode) | `frame.reachMm` (300–520, step 1) |
 
@@ -146,13 +147,15 @@ Y_tops = Y_clamp + H
 Z_tops = z_cl + f_tops * u
 ```
 
-**Hoods** — forward hood/lever bend (bar reach is measured from the stem clamp centreline, independent of top sweep):
+**Hoods** — forward hood/lever bend (bar reach is measured from the stem clamp centreline, independent of top sweep; optional lever hood offset `δ_hood` defaults to `0` for bare tube and is clearly labelled as an estimate):
 
 ```
-X_hoods = X_clamp + R
+X_hoods = X_clamp + R + δ_hood               // δ_hood = setup.hoodOffsetMm ?? 0 (0..20 mm, default 0)
 Y_hoods = Y_clamp + H
 Z_hoods = w
 ```
+
+Note: `δ_hood` shifts `X_hoods` only. `Clamp`, `Tops`, `Shoulder`, `Drops`, `DropTail`, and all `Widths` are unaffected by `δ_hood`.
 
 **Drops** — lower drop grip reference:
 
@@ -409,6 +412,33 @@ Deltas (`B − A`, `±0.02 mm`):
 
 Also assert `shoulder.x(B) − clamp.x(B) = +10.8387 mm` and `tops.x(B) − clamp.x(B) = +6.5032 mm` (forward sweep shift), and at extreme `−10°` forward sweep on `520 mm` width / `50 mm` reach assert `clamp.x < tops.x < shoulder.x < hoods.x` (`+22.7462` / `+37.9103` < `50.0000`).
 
+### TC9 — Lever / hood reach offset (Terrel CF M stem swap, Shimano mech vs SRAM AXS)
+
+Uses the TC6 geometry (`hta=70.5`, `dustCap=10`, `spacers=10`, `clampStack=40`, Zipp Service Course 70 XPLR 420 on both setups):
+- **A (“Current”):** stem `90 / −6°`, Shimano mechanical lever offset `δ_hood = 8 mm`.
+- **B (“New”):** stem `100 / −17°`, SRAM AXS lever offset `δ_hood = 15 mm`.
+
+| Output | Setup A | Setup B |
+|---|---|---|
+| `clamp` | (74.1610, 58.7157, 0) | (86.5525, 42.0676, 0) |
+| `tops` | (68.9726, 58.7157, 144.0000) | (81.3642, 42.0676, 144.0000) |
+| `hoods` | (152.1610, 58.7157, 210.0000) | (171.5525, 42.0676, 210.0000) |
+| `drops` | (114.1610, −56.2843, 220.0612) | (126.5525, −72.9324, 220.0612) |
+| Hood C-C / Drop C-C / Drop O-O | 420.0000 / 440.1224 / 463.9224 | 420.0000 / 440.1224 / 463.9224 |
+
+Deltas (`B − A`, `±0.02 mm`):
+
+| Point | ΔX | ΔY | ΔW |
+|---|---:|---:|---:|
+| Clamp | +12.3915 | −16.6481 | 0 |
+| Tops | +12.3915 | −16.6481 | 0 |
+| Hoods | +19.3915 | −16.6481 | 0 |
+| Drops | +12.3915 | −16.6481 | 0 |
+
+Expected summary: `"Hoods move 19 mm longer and 17 mm lower; drops sit 12 mm longer and 17 mm lower."`
+
+Also assert a pure lever-only swap on identical TC6 A parts (bare `δ_hood = 0` vs SRAM AXS `δ_hood = 15`): `hoods.x` increases by exact `+15.0000 mm` while `clamp`, `shoulder`, `tops`, `drops`, `dropTail`, and `widths` are invariant (`0.0000` delta), and `summarizeDelta` emits `"Hoods move 15 mm longer."`
+
 ### Additional required edge-case tests
 
 - **Width normalization:** `hood-cc` 400 with flare 0 → hood 400 / drops 400; `oo` 400 → hood 376.2 / hood O-O 400; `drop-cc` with flare 0 and drop arbitrary → hood = input; `oo` + flare → both offsets applied (`W_drops_cc = W_hood + 2D tanγ`); boundary input values 320 and 520.
@@ -423,7 +453,7 @@ Also assert `shoulder.x(B) − clamp.x(B) = +10.8387 mm` and `tops.x(B) − clam
 ## 10. Implementation & verification checklist
 
 - [x] `src/core/kinematics.ts` exports `normalizeWidths`, `computeSetup`, `computeDelta`; constants live there (no magic numbers in components).
-- [x] `kinematics.test.ts` covers TC1–TC8 and all edge cases above at ±0.02 mm.
+- [x] `kinematics.test.ts` covers TC1–TC9 and all edge cases above at ±0.02 mm.
 - [x] `summary.test.ts` covers §8 rules + TC6 exact sentence.
 - [x] `svgHelpers.test.ts` covers fit/cockpit viewBox bounds, marker shape mapping, label/callout collision helpers and scale bar; viewport zoom/pan transforms never alter projected coordinates or deltas.
 - [x] Blueprint render contract: A circle/solid, B diamond/long-dash, C triangle/dotted; delta callouts match table values; tooltips show coordinates + delta; no colour-only encoding; visual acceptance per [`05 §11`](05-visual-direction.md#11-visual-acceptance-checklist).

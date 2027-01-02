@@ -17,8 +17,8 @@ export type DecodeResult =
 const SLOT_KEYS = ['a', 'b', 'c'] as const;
 const SLOT_IDS: SetupId[] = ['A', 'B', 'C'];
 const SLOT_LABELS = ['Current', 'New', 'Option C'];
-const ALLOWED_KEYS_V1 = new Set(['v', 'hta', 'a', 'b', 'c']);
-const ALLOWED_KEYS_V2 = new Set(['v', 'f1', 'f2', 'n1', 'n2', 'a', 'b', 'c']);
+const ALLOWED_KEYS_V1 = new Set(['v', 'hta', 'a', 'b', 'c', 'h']);
+const ALLOWED_KEYS_V2 = new Set(['v', 'f1', 'f2', 'n1', 'n2', 'a', 'b', 'c', 'h']);
 
 const WIDTH_CODE_BY_MODE: Record<WidthMode, string> = {
   'hood-cc': 'cc',
@@ -85,6 +85,10 @@ export function encodeState(state: ComparisonState): string {
       const key = SLOT_KEYS[index];
       if (key) parts.push(`${key}=${encodeSetup(setup)}`);
     });
+    const hoodOffsets = setups.map((setup) => setup.hoodOffsetMm ?? 0);
+    if (hoodOffsets.some((offset) => offset > 0)) {
+      parts.push(`h=${hoodOffsets.map(token).join(',')}`);
+    }
     return `#${parts.join('&')}`;
   }
 
@@ -93,6 +97,10 @@ export function encodeState(state: ComparisonState): string {
     const key = SLOT_KEYS[index];
     if (key) parts.push(`${key}=${encodeSetup(setup)}`);
   });
+  const hoodOffsets = setups.map((setup) => setup.hoodOffsetMm ?? 0);
+  if (hoodOffsets.some((offset) => offset > 0)) {
+    parts.push(`h=${hoodOffsets.map(token).join(',')}`);
+  }
   return `#${parts.join('&')}`;
 }
 
@@ -225,6 +233,35 @@ function parseOptionalName(raw: string | undefined, key: 'n1' | 'n2'): { name?: 
   return trimmed.length > 0 ? { name: trimmed } : {};
 }
 
+function parseHoodOffsets(
+  raw: string | undefined,
+  expectedCount: number,
+): { offsets?: number[]; reason?: string } {
+  if (raw === undefined) return {};
+  const parts = raw.split(',');
+  if (parts.length !== expectedCount) {
+    return { reason: `h has ${parts.length} fields instead of ${expectedCount}` };
+  }
+  const offsets: number[] = [];
+  for (let index = 0; index < parts.length; index += 1) {
+    const value = parseNumber(parts[index] ?? '');
+    if (value === null) return { reason: `invalid number in h field ${index}` };
+    if (!inRange(value, RANGES.hoodOffsetMm)) {
+      return { reason: `h field ${index} out of range` };
+    }
+    offsets.push(value);
+  }
+  return { offsets };
+}
+
+function applyHoodOffsets(setups: CockpitSetup[], offsets: number[] | undefined): CockpitSetup[] {
+  if (!offsets) return setups;
+  return setups.map((setup, index) => {
+    const offset = offsets[index] ?? 0;
+    return offset > 0 ? { ...setup, hoodOffsetMm: offset } : setup;
+  });
+}
+
 function fail(reason: string, fallback: ComparisonState): DecodeResult {
   return { ok: false, reason, state: fallback };
 }
@@ -287,10 +324,12 @@ export function decodeHash(hash: string, fallback: ComparisonState): DecodeResul
         setups.push(parsed.setup);
       }
       if (setups.length < 2) return fail('missing setup a or b', fallback);
+      const parsedHoods = parseHoodOffsets(map.get('h'), setups.length);
+      if (parsedHoods.reason) return fail(parsedHoods.reason, fallback);
 
       return {
         ok: true,
-        state: { version: 1, htaDeg, setups },
+        state: { version: 1, htaDeg, setups: applyHoodOffsets(setups, parsedHoods.offsets) },
       };
     }
 
@@ -333,6 +372,9 @@ export function decodeHash(hash: string, fallback: ComparisonState): DecodeResul
       setups.push(parsed.setup);
     }
 
+    const parsedHoods = parseHoodOffsets(map.get('h'), setups.length);
+    if (parsedHoods.reason) return fail(parsedHoods.reason, fallback);
+
     if (setups[2]) {
       setups[2] = {
         ...setups[2],
@@ -359,7 +401,7 @@ export function decodeHash(hash: string, fallback: ComparisonState): DecodeResul
       state: {
         version: 1,
         htaDeg: parsedF1.frame.htaDeg,
-        setups,
+        setups: applyHoodOffsets(setups, parsedHoods.offsets),
         frames,
       },
     };

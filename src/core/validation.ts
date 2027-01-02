@@ -86,6 +86,9 @@ export function isValidSetup(value: unknown): value is CockpitSetup {
   if (value.integratedPresetId !== undefined && typeof value.integratedPresetId !== 'string') {
     return false;
   }
+  if (value.hoodOffsetMm !== undefined && !inRange(value.hoodOffsetMm, RANGES.hoodOffsetMm)) {
+    return false;
+  }
   return true;
 }
 

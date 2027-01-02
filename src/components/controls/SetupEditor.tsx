@@ -10,7 +10,9 @@ import type {
   Widths,
 } from '../../core/types';
 import { WIDTH_MODE_LABELS } from '../../data/defaultScenario';
+import { formatHoodOffsetLabel } from '../../data/leverPresets';
 import { AdvancedPanel, CollapsibleSection } from './AdvancedPanel';
+import { LeverOffsetControl } from './LeverOffsetControl';
 import { NumericStepper } from './NumericStepper';
 import { TopSweepControl } from './TopSweepControl';
 import { WidthModeControl } from './WidthModeControl';
@@ -36,6 +38,7 @@ export interface SetupEditorProps {
   onSetStemField: (field: StemField, value: number) => void;
   onSetBarField: (field: BarNumericField, value: number) => void;
   onSetWidthMode: (mode: WidthMode) => void;
+  onSetHoodOffset: (value: number) => void;
   onApplyStemCombo: (lengthMm: number, angleDeg: number) => void;
   onOpenPresetPicker: () => void;
   onSaveBarPreset: () => void;
@@ -56,6 +59,7 @@ export function SetupEditor({
   onSetStemField,
   onSetBarField,
   onSetWidthMode,
+  onSetHoodOffset,
   onApplyStemCombo,
   onOpenPresetPicker,
   onSaveBarPreset,
@@ -245,6 +249,14 @@ export function SetupEditor({
             value={bar.backsweepDeg}
             onChange={(value) => onSetBarField('backsweepDeg', value)}
           />
+        </CollapsibleSection>
+        <CollapsibleSection
+          key={`hood-offset-${setup.id}`}
+          title="Lever / hood reach (estimate)"
+          subtitle={formatHoodOffsetLabel(setup.hoodOffsetMm ?? 0)}
+          defaultOpen={(setup.hoodOffsetMm ?? 0) > 0}
+        >
+          <LeverOffsetControl value={setup.hoodOffsetMm ?? 0} onChange={onSetHoodOffset} />
         </CollapsibleSection>
       </div>
 

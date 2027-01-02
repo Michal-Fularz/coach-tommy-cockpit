@@ -196,8 +196,15 @@ export function SelectedSetupsBar({
 
                 <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-card px-2.5 py-1.5">
                   <div className="min-w-0">
-                    <div className="text-[10px] font-semibold uppercase tracking-wide text-muted">
-                      Handlebar
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-[10px] font-semibold uppercase tracking-wide text-muted">
+                        Handlebar
+                      </span>
+                      {(setup.hoodOffsetMm ?? 0) > 0 && (
+                        <span className="rounded-full border border-border-strong bg-bg px-1.5 py-px text-[10px] font-semibold tabular text-teal-dark">
+                          +{formatNumber(setup.hoodOffsetMm ?? 0)} mm hood est.
+                        </span>
+                      )}
                     </div>
                     <div className="truncate text-xs font-medium text-ink">
                       {setup.bar.name ??

@@ -33,6 +33,7 @@ interface SetupInput {
   id?: SetupId;
   stem?: Partial<StemSpec>;
   bar?: Partial<HandlebarSpec>;
+  hoodOffsetMm?: number;
 }
 
 function makeSetup(input: SetupInput = {}): CockpitSetup {
@@ -58,6 +59,7 @@ function makeSetup(input: SetupInput = {}): CockpitSetup {
       backsweepDeg: 0,
       ...input.bar,
     },
+    ...(input.hoodOffsetMm !== undefined ? { hoodOffsetMm: input.hoodOffsetMm } : {}),
   };
 }
 
@@ -719,5 +721,93 @@ describe('TC8 — forward-swept handlebar (Orbea Terra 2020 / PRO Discover Aero 
     expectClose(delta.drops.dx, 1.8163, 'drops dx');
     expectClose(delta.drops.dy, 26.9081, 'drops dy');
     expectClose(delta.drops.dw, -30.6278, 'drops dw');
+  });
+});
+
+describe('TC9 — lever / hood reach offset (Terrel CF M stem swap, Shimano mech vs SRAM AXS)', () => {
+  const bar = {
+    name: 'Zipp Service Course 70 XPLR 420',
+    widthMm: 420,
+    widthMode: 'hood-cc' as const,
+    reachMm: 70,
+    dropMm: 115,
+    riseMm: 0,
+    flareDeg: 5,
+    backsweepDeg: 3,
+  };
+  const setupA = makeSetup({
+    id: 'A',
+    stem: { lengthMm: 90, angleDeg: -6, spacersMm: 10, dustCapMm: 10, clampStackMm: 40 },
+    bar,
+    hoodOffsetMm: 8,
+  });
+  const setupB = makeSetup({
+    id: 'B',
+    stem: { lengthMm: 100, angleDeg: -17, spacersMm: 10, dustCapMm: 10, clampStackMm: 40 },
+    bar,
+    hoodOffsetMm: 15,
+  });
+
+  const a = computeSetup(setupA, 70.5);
+  const b = computeSetup(setupB, 70.5);
+  const delta = computeDelta(a, b);
+
+  it('shifts hoods.x by exact δ_hood while keeping clamp, tops, shoulder, drops, dropTail and widths invariant', () => {
+    expectPointClose(a.clamp, { x: 74.161, y: 58.7157, z: 0 }, 'A.clamp');
+    expectPointClose(a.tops, { x: 68.9726, y: 58.7157, z: 144.0 }, 'A.tops');
+    expectPointClose(a.hoods, { x: 152.161, y: 58.7157, z: 210.0 }, 'A.hoods');
+    expectPointClose(a.drops, { x: 114.161, y: -56.2843, z: 220.0612 }, 'A.drops');
+
+    expectPointClose(b.clamp, { x: 86.5525, y: 42.0676, z: 0 }, 'B.clamp');
+    expectPointClose(b.tops, { x: 81.3642, y: 42.0676, z: 144.0 }, 'B.tops');
+    expectPointClose(b.hoods, { x: 171.5525, y: 42.0676, z: 210.0 }, 'B.hoods');
+    expectPointClose(b.drops, { x: 126.5525, y: -72.9324, z: 220.0612 }, 'B.drops');
+
+    expectClose(a.widths.hoodCcMm, 420.0, 'A hood C-C');
+    expectClose(a.widths.dropsCcMm, 440.1224, 'A drop C-C');
+    expectClose(b.widths.hoodCcMm, 420.0, 'B hood C-C');
+    expectClose(b.widths.dropsCcMm, 440.1224, 'B drop C-C');
+  });
+
+  it('matches TC9 B − A deltas and emits both hoods and drops clauses in summarizeDelta', () => {
+    expectClose(delta.clamp.dx, 12.3915, 'clamp dx');
+    expectClose(delta.clamp.dy, -16.6481, 'clamp dy');
+    expect(delta.clamp.dw).toBe(0);
+
+    expectClose(delta.tops.dx, 12.3915, 'tops dx');
+    expectClose(delta.tops.dy, -16.6481, 'tops dy');
+    expect(delta.tops.dw).toBe(0);
+
+    expectClose(delta.hoods.dx, 19.3915, 'hoods dx');
+    expectClose(delta.hoods.dy, -16.6481, 'hoods dy');
+    expect(delta.hoods.dw).toBe(0);
+
+    expectClose(delta.drops.dx, 12.3915, 'drops dx');
+    expectClose(delta.drops.dy, -16.6481, 'drops dy');
+    expect(delta.drops.dw).toBe(0);
+
+    expect(summarizeDelta(delta)).toBe(
+      'Hoods move 19 mm longer and 17 mm lower; drops sit 12 mm longer and 17 mm lower.',
+    );
+  });
+
+  it('handles a pure lever-only swap (bare 0 mm vs SRAM AXS 15 mm) with zero drift on other points', () => {
+    const bare = computeSetup(makeSetup({ id: 'A', stem: setupA.stem, bar }), 70.5);
+    const axs = computeSetup(
+      makeSetup({ id: 'B', stem: setupA.stem, bar, hoodOffsetMm: 15 }),
+      70.5,
+    );
+    const leverOnlyDelta = computeDelta(bare, axs);
+
+    expect(leverOnlyDelta.clamp).toEqual({ dx: 0, dy: 0, dw: 0 });
+    expect(leverOnlyDelta.tops).toEqual({ dx: 0, dy: 0, dw: 0 });
+    expect(leverOnlyDelta.drops).toEqual({ dx: 0, dy: 0, dw: 0 });
+    expect(axs.shoulder).toEqual(bare.shoulder);
+    expect(axs.dropTail).toEqual(bare.dropTail);
+    expect(axs.widths).toEqual(bare.widths);
+    expectClose(leverOnlyDelta.hoods.dx, 15.0, 'lever-only hoods dx');
+    expect(leverOnlyDelta.hoods.dy).toBe(0);
+    expect(leverOnlyDelta.hoods.dw).toBe(0);
+    expect(summarizeDelta(leverOnlyDelta)).toBe('Hoods move 15 mm longer.');
   });
 });

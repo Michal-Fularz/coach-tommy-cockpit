@@ -1,6 +1,7 @@
 import { formatFixed, formatNumber } from '../../core/format';
 import type { BikeFrames, CockpitSetup, Point3D, SetupKinematics } from '../../core/types';
 import { SETUP_VISUALS } from '../../data/defaultScenario';
+import { formatHoodOffsetLabel } from '../../data/leverPresets';
 import { markerPath } from '../viewport/svgHelpers';
 
 function CoordinateCard({
@@ -53,6 +54,11 @@ function CoordinateCard({
 
       {frameSummary && (
         <p className="mt-1 text-[11px] text-muted tabular">{frameSummary}</p>
+      )}
+      {(setup.hoodOffsetMm ?? 0) > 0 && (
+        <p className="mt-1 text-[11px] text-muted tabular">
+          Lever hood offset: {formatHoodOffsetLabel(setup.hoodOffsetMm ?? 0)}
+        </p>
       )}
 
       <div className="mt-2 overflow-x-auto">

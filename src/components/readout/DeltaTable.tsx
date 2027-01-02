@@ -28,6 +28,7 @@ export function DeltaTable({
 }) {
   if (comparisons.length === 0) return null;
   const isThreeWay = comparisons.length > 1;
+  const hasHoodOffset = setups.some((setup) => (setup.hoodOffsetMm ?? 0) > 0);
   const subtitle = isThreeWay
     ? isBbAligned
       ? 'A vs B vs C · 0.1 mm · setup − A (BB-aligned)'
@@ -40,9 +41,22 @@ export function DeltaTable({
       className="overflow-hidden rounded-xl border border-border bg-card"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border px-3 py-2">
-        <h3 className="eyebrow text-muted">Delta table</h3>
+        <div className="flex flex-wrap items-center gap-2">
+          <h3 className="eyebrow text-muted">Delta table</h3>
+          {hasHoodOffset && (
+            <span className="rounded-full border border-border-strong bg-bg px-2 py-px text-[10px] font-semibold uppercase tracking-wide text-teal-dark">
+              Hoods estimate
+            </span>
+          )}
+        </div>
         <span className="text-[11px] text-muted">{subtitle}</span>
       </div>
+      {hasHoodOffset && (
+        <p className="border-b border-border bg-bg/60 px-3 py-1.5 text-[11px] leading-snug text-muted">
+          Hoods ΔX includes lever hood reach estimate (actual hand position varies with bar bend
+          and lever clamp height).
+        </p>
+      )}
 
       <div className="overflow-x-auto">
         <table

@@ -29,6 +29,7 @@ export interface SecondBikeModalProps {
       stem: StemSpec;
       bar: HandlebarSpec;
       integratedPresetId?: string;
+      hoodOffsetMm?: number;
     };
   }) => void;
 }
@@ -86,6 +87,9 @@ export function SecondBikeModal({
   const [integratedIdC, setIntegratedIdC] = useState<string | undefined>(
     (existingSetupC ?? fallbackSetup).integratedPresetId,
   );
+  const [hoodOffsetC, setHoodOffsetC] = useState<number>(
+    (existingSetupC ?? fallbackSetup).hoodOffsetMm ?? 0,
+  );
 
   useEffect(() => {
     if (!open) return;
@@ -95,6 +99,7 @@ export function SecondBikeModal({
     setStemC({ ...source.stem });
     setBarC({ ...source.bar });
     setIntegratedIdC(source.integratedPresetId);
+    setHoodOffsetC(source.hoodOffsetMm ?? 0);
     setCockpitTab('stem');
   }, [open, bike1HtaDeg, initialBike1BarName, existingSetupC, fallbackSetup]);
 
@@ -112,6 +117,7 @@ export function SecondBikeModal({
         stem: { ...stemC },
         bar: { ...barC },
         ...(integratedIdC ? { integratedPresetId: integratedIdC } : {}),
+        ...(hoodOffsetC > 0 ? { hoodOffsetMm: hoodOffsetC } : {}),
       },
     });
     onClose();
@@ -284,6 +290,7 @@ export function SecondBikeModal({
               bar={barC}
               widths={widthsC}
               integratedPresetId={integratedIdC}
+              hoodOffsetMm={hoodOffsetC}
               userPresets={userPresets}
               onApplyCatalogBar={(preset) => {
                 setIntegratedIdC(undefined);
@@ -319,6 +326,7 @@ export function SecondBikeModal({
                   return { ...rest, widthMode: mode };
                 });
               }}
+              onSetHoodOffset={(value) => setHoodOffsetC(value)}
             />
           )}
         </section>

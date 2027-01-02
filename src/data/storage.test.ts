@@ -694,4 +694,43 @@ describe('saved comparison store, ids, merge, and export/import', () => {
     expect(badEntry.ok).toBe(false);
     if (!badEntry.ok) expect(badEntry.error).toContain('saved comparisons');
   });
+
+  it('preserves hoodOffsetMm across JSON export/import and My Garage localStorage round-trips', () => {
+    const base = createDefaultScenario();
+    const stateWithHoods: ComparisonState = {
+      ...base,
+      setups: [
+        { ...base.setups[0]!, hoodOffsetMm: 8 },
+        { ...base.setups[1]!, hoodOffsetMm: 15 },
+      ],
+    };
+
+    const storage = new MemoryStorage();
+    const store = createSavedComparisonStore({ storage });
+    const entry = makeSavedComparison('comp-hoods', 'Shimano vs AXS', '2027-01-02T12:00:00.000Z', stateWithHoods);
+    store.write([entry]);
+    const read = store.read();
+    expect(read.comparisons[0]?.state.setups[0]?.hoodOffsetMm).toBe(8);
+    expect(read.comparisons[0]?.state.setups[1]?.hoodOffsetMm).toBe(15);
+
+    const bundle = createExportBundle(stateWithHoods, [], now, [entry]);
+    const parsed = parseImportText(serializeExportBundle(bundle));
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    expect(parsed.comparison.setups[0]?.hoodOffsetMm).toBe(8);
+    expect(parsed.comparison.setups[1]?.hoodOffsetMm).toBe(15);
+    expect(parsed.savedComparisons[0]?.state.setups[1]?.hoodOffsetMm).toBe(15);
+
+    const invalidHood = validateImportBundle({
+      ...bundle,
+      comparison: {
+        ...stateWithHoods,
+        setups: [
+          { ...base.setups[0]!, hoodOffsetMm: 25 },
+          base.setups[1]!,
+        ],
+      },
+    });
+    expect(invalidHood.ok).toBe(false);
+  });
 });

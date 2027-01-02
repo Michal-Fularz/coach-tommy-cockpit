@@ -100,8 +100,10 @@ export function computeSetup(
     z: clampHalfWidth + TOPS_FRACTION * sweptTopsSpan,
   };
 
+  const hoodOffsetMm = setup.hoodOffsetMm ?? 0;
+
   const hoods: Point3D = {
-    x: clamp.x + bar.reachMm,
+    x: clamp.x + bar.reachMm + hoodOffsetMm,
     y: clamp.y + bar.riseMm,
     z: halfHoodWidth,
   };

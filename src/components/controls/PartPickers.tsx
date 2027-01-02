@@ -15,6 +15,7 @@ import type {
   Widths,
 } from '../../core/types';
 import { WIDTH_MODE_LABELS } from '../../data/defaultScenario';
+import { formatHoodOffsetLabel } from '../../data/leverPresets';
 import { CATALOG_PRESETS } from '../../data/presets';
 import {
   STANDARD_SPACER_CHIPS,
@@ -23,6 +24,7 @@ import {
   STANDARD_STEM_LENGTHS,
 } from '../../data/standardStems';
 import { CollapsibleSection } from './AdvancedPanel';
+import { LeverOffsetControl } from './LeverOffsetControl';
 import { NumericStepper } from './NumericStepper';
 import { TopSweepControl } from './TopSweepControl';
 import { WidthModeControl } from './WidthModeControl';
@@ -310,24 +312,28 @@ export interface HandlebarSelectorProps {
   bar: HandlebarSpec;
   widths: Widths;
   integratedPresetId?: string;
+  hoodOffsetMm?: number;
   userPresets: UserPreset[];
   onApplyCatalogBar: (preset: CatalogHandlebarPreset) => void;
   onApplyCatalogCockpit?: (preset: CatalogCockpitPreset) => void;
   onApplyUserBar: (preset: UserHandlebarPreset) => void;
   onSetBarField: (field: BarNumericField, value: number) => void;
   onSetWidthMode: (mode: WidthMode) => void;
+  onSetHoodOffset?: (value: number) => void;
 }
 
 export function HandlebarSelector({
   bar,
   widths,
   integratedPresetId,
+  hoodOffsetMm = 0,
   userPresets,
   onApplyCatalogBar,
   onApplyCatalogCockpit,
   onApplyUserBar,
   onSetBarField,
   onSetWidthMode,
+  onSetHoodOffset,
 }: HandlebarSelectorProps) {
   const [query, setQuery] = useState('');
   const normalized = query.trim().toLowerCase();
@@ -608,6 +614,16 @@ export function HandlebarSelector({
           />
         </div>
       </CollapsibleSection>
+
+      {onSetHoodOffset && (
+        <CollapsibleSection
+          title="Lever / hood reach (estimate)"
+          subtitle={formatHoodOffsetLabel(hoodOffsetMm)}
+          defaultOpen={hoodOffsetMm > 0}
+        >
+          <LeverOffsetControl value={hoodOffsetMm} onChange={onSetHoodOffset} />
+        </CollapsibleSection>
+      )}
     </div>
   );
 }
