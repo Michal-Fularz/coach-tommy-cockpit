@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeftRight,
+  Bookmark,
   Check,
   ChevronDown,
   Compass,
@@ -26,9 +27,11 @@ export interface AppHeaderProps {
   mode?: 'entry' | 'wizard' | 'compare';
   advancedMode?: boolean;
   isBbAligned?: boolean;
+  savedCount?: number;
   htaDeg: number;
   onSetHta: (value: number) => void;
   onShare: () => void;
+  onOpenGarage?: () => void;
   onStartWizard?: () => void;
   onToggleAdvanced?: () => void;
   onCopyAToB: () => void;
@@ -47,9 +50,11 @@ export function AppHeader({
   mode = 'compare',
   advancedMode = false,
   isBbAligned = false,
+  savedCount = 0,
   htaDeg,
   onSetHta,
   onShare,
+  onOpenGarage,
   onStartWizard,
   onToggleAdvanced,
   onCopyAToB,
@@ -191,6 +196,22 @@ export function AppHeader({
                 aria-label="More actions"
                 className="absolute right-0 top-full z-40 mt-1 w-64 rounded-xl border border-border-strong bg-card p-2 shadow-lg"
               >
+                {onOpenGarage && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className={menuItemClass}
+                    onClick={() => runMenuAction(onOpenGarage)}
+                  >
+                    <Bookmark size={16} aria-hidden="true" />
+                    <span className="flex-1">My Garage</span>
+                    {savedCount > 0 && (
+                      <span className="rounded-full bg-[var(--setup-a-soft)] px-1.5 py-px text-[11px] font-semibold tabular text-teal-dark">
+                        {savedCount}
+                      </span>
+                    )}
+                  </button>
+                )}
                 {onStartWizard && (
                   <button
                     type="button"
@@ -212,7 +233,7 @@ export function AppHeader({
                     {advancedMode ? 'Switch to simple view' : 'Advanced mode (sliders)'}
                   </button>
                 )}
-                {(onStartWizard || onToggleAdvanced) && (
+                {(onOpenGarage || onStartWizard || onToggleAdvanced) && (
                   <div className="my-1 border-t border-border" />
                 )}
                 <button

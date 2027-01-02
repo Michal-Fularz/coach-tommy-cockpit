@@ -7,6 +7,7 @@ import type {
   HandlebarSpec,
   NumericRange,
   PrimaryBikeFrame,
+  SavedComparison,
   SecondaryBikeFrame,
   StemFitGeometry,
   StemSpec,
@@ -149,6 +150,7 @@ export function isValidComparisonState(value: unknown): value is ComparisonState
 }
 
 const USER_PRESET_ID_RE = /^user-[a-z0-9-]+$/;
+const SAVED_COMPARISON_ID_RE = /^comp-[a-z0-9-]+$/;
 const ISO_TIMESTAMP_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/;
 
 export function isIsoTimestamp(value: unknown): value is string {
@@ -169,4 +171,14 @@ export function isValidUserPreset(value: unknown): value is UserPreset {
   if (value.kind === 'handlebar') return isValidBarGeometry(value.spec);
   if (value.kind === 'stem') return isValidStemFitGeometry(value.spec);
   return false;
+}
+
+export function isValidSavedComparison(value: unknown): value is SavedComparison {
+  if (!isRecord(value)) return false;
+  if (typeof value.id !== 'string' || !SAVED_COMPARISON_ID_RE.test(value.id)) return false;
+  if (typeof value.name !== 'string') return false;
+  const trimmed = value.name.trim();
+  if (trimmed.length === 0 || trimmed.length > 60 || trimmed !== value.name) return false;
+  if (!isIsoTimestamp(value.savedAt)) return false;
+  return isValidComparisonState(value.state);
 }

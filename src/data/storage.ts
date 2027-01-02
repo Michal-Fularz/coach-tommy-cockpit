@@ -1,10 +1,11 @@
 import {
   cloneBikeFrames,
   isValidComparisonState,
+  isValidSavedComparison,
   isValidUserPreset,
   isIsoTimestamp,
 } from '../core/validation';
-import type { ComparisonState, ExportBundle, UserPreset } from '../core/types';
+import type { ComparisonState, ExportBundle, SavedComparison, UserPreset } from '../core/types';
 
 export const USER_PRESETS_KEY = 'cockpit-comparator:v1:user-presets';
 export const SAVED_COMPARISONS_KEY = 'cockpit-comparator:v1:saved-comparisons';
@@ -34,10 +35,30 @@ export interface UserPresetStore {
   isFallback(): boolean;
 }
 
+export interface SavedComparisonReadResult {
+  comparisons: SavedComparison[];
+  notice?: string;
+}
+
+export interface SavedComparisonWriteResult {
+  comparisons: SavedComparison[];
+  notice?: string;
+}
+
+export interface SavedComparisonStore {
+  read(): SavedComparisonReadResult;
+  write(comparisons: SavedComparison[]): SavedComparisonWriteResult;
+  isFallback(): boolean;
+}
+
 const FALLBACK_NOTICE =
   'Local storage is unavailable — custom presets will last for this session only.';
 const CORRUPT_NOTICE =
   'Saved custom presets could not be read — starting with an empty list.';
+const GARAGE_FALLBACK_NOTICE =
+  'Local storage is unavailable — saved comparisons will last for this session only.';
+const GARAGE_CORRUPT_NOTICE =
+  'Saved comparisons could not be read — starting with an empty garage.';
 
 function cloneUserPreset(preset: UserPreset): UserPreset {
   if (preset.kind === 'handlebar') {
@@ -201,10 +222,122 @@ function cloneComparison(state: ComparisonState): ComparisonState {
   };
 }
 
+function cloneSavedComparison(item: SavedComparison): SavedComparison {
+  return {
+    id: item.id,
+    name: item.name,
+    savedAt: item.savedAt,
+    state: cloneComparison(item.state),
+  };
+}
+
+export function createSavedComparisonStore(options?: {
+  storage?: StorageLike | null;
+}): SavedComparisonStore {
+  let storage: StorageLike | null;
+  let fallback = false;
+  let pendingNotice: string | undefined;
+  let memoryComparisons: SavedComparison[] = [];
+
+  if (options && 'storage' in options) {
+    storage = options.storage ?? null;
+    if (!storage) {
+      fallback = true;
+      pendingNotice = GARAGE_FALLBACK_NOTICE;
+    }
+  } else {
+    storage = detectLocalStorage();
+    if (!storage) {
+      fallback = true;
+      pendingNotice = GARAGE_FALLBACK_NOTICE;
+    }
+  }
+
+  const takeNotice = (): string | undefined => {
+    const notice = pendingNotice;
+    pendingNotice = undefined;
+    return notice;
+  };
+
+  const read = (): SavedComparisonReadResult => {
+    if (fallback || !storage) {
+      const notice = takeNotice();
+      return {
+        comparisons: memoryComparisons.map(cloneSavedComparison),
+        ...(notice ? { notice } : {}),
+      };
+    }
+    let raw: string | null;
+    try {
+      raw = storage.getItem(SAVED_COMPARISONS_KEY);
+    } catch {
+      fallback = true;
+      return {
+        comparisons: memoryComparisons.map(cloneSavedComparison),
+        notice: GARAGE_FALLBACK_NOTICE,
+      };
+    }
+    if (raw === null || raw === '') {
+      const notice = takeNotice();
+      return { comparisons: [], ...(notice ? { notice } : {}) };
+    }
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      try {
+        storage.removeItem(SAVED_COMPARISONS_KEY);
+      } catch {
+      }
+      return { comparisons: [], notice: GARAGE_CORRUPT_NOTICE };
+    }
+    if (!Array.isArray(parsed)) {
+      try {
+        storage.removeItem(SAVED_COMPARISONS_KEY);
+      } catch {
+      }
+      return { comparisons: [], notice: GARAGE_CORRUPT_NOTICE };
+    }
+    const valid = parsed.filter(isValidSavedComparison).map(cloneSavedComparison);
+    memoryComparisons = valid.map(cloneSavedComparison);
+    const notice = takeNotice();
+    return { comparisons: valid, ...(notice ? { notice } : {}) };
+  };
+
+  const write = (comparisons: SavedComparison[]): SavedComparisonWriteResult => {
+    const cloned = comparisons.map(cloneSavedComparison);
+    memoryComparisons = cloned.map(cloneSavedComparison);
+    if (fallback || !storage) {
+      const notice = takeNotice();
+      return { comparisons: cloned, ...(notice ? { notice } : {}) };
+    }
+    try {
+      storage.setItem(SAVED_COMPARISONS_KEY, JSON.stringify(cloned));
+      return { comparisons: cloned };
+    } catch {
+      fallback = true;
+      return { comparisons: cloned, notice: GARAGE_FALLBACK_NOTICE };
+    }
+  };
+
+  return {
+    read,
+    write,
+    isFallback: () => fallback,
+  };
+}
+
+export function createSavedComparisonId(): string {
+  const timePart = Date.now().toString(36);
+  const randomPart = Math.random().toString(36).slice(2, 8) || 'comp';
+  return `comp-${timePart}-${randomPart}`;
+}
+
 export function createExportBundle(
   state: ComparisonState,
   userPresets: UserPreset[],
   now: Date = new Date(),
+  savedComparisons: SavedComparison[] = [],
 ): ExportBundle {
   const version = state.frames ? EXPORT_VERSION_V2 : EXPORT_VERSION;
   return {
@@ -213,6 +346,9 @@ export function createExportBundle(
     exportedAt: now.toISOString(),
     comparison: cloneComparison(state),
     userPresets: userPresets.map(cloneUserPreset),
+    ...(savedComparisons.length > 0
+      ? { savedComparisons: savedComparisons.map(cloneSavedComparison) }
+      : {}),
   };
 }
 
@@ -229,6 +365,7 @@ export type ImportValidationResult =
       ok: true;
       comparison: ComparisonState;
       userPresets: UserPreset[];
+      savedComparisons: SavedComparison[];
     }
   | { ok: false; error: string };
 
@@ -262,10 +399,21 @@ export function validateImportBundle(value: unknown): ImportValidationResult {
   if (!value.userPresets.every(isValidUserPreset)) {
     return fail('One or more custom presets in that file are invalid.');
   }
+  let savedComparisons: SavedComparison[] = [];
+  if (value.savedComparisons !== undefined) {
+    if (!Array.isArray(value.savedComparisons)) {
+      return fail('The saved comparisons list in that file is invalid.');
+    }
+    if (!value.savedComparisons.every(isValidSavedComparison)) {
+      return fail('One or more saved comparisons in that file are invalid.');
+    }
+    savedComparisons = value.savedComparisons.map(cloneSavedComparison);
+  }
   return {
     ok: true,
     comparison: cloneComparison(value.comparison),
     userPresets: value.userPresets.map(cloneUserPreset),
+    savedComparisons,
   };
 }
 
@@ -302,6 +450,33 @@ export function mergeUserPresets(
       addedCount += 1;
     }
     map.set(preset.id, cloneUserPreset(preset));
+  }
+  return { merged: [...map.values()], addedCount, updatedCount };
+}
+
+export interface MergeSavedComparisonsResult {
+  merged: SavedComparison[];
+  addedCount: number;
+  updatedCount: number;
+}
+
+export function mergeSavedComparisons(
+  existing: SavedComparison[],
+  incoming: SavedComparison[],
+): MergeSavedComparisonsResult {
+  const map = new Map<string, SavedComparison>();
+  for (const item of existing) {
+    map.set(item.id, cloneSavedComparison(item));
+  }
+  let addedCount = 0;
+  let updatedCount = 0;
+  for (const item of incoming) {
+    if (map.has(item.id)) {
+      updatedCount += 1;
+    } else {
+      addedCount += 1;
+    }
+    map.set(item.id, cloneSavedComparison(item));
   }
   return { merged: [...map.values()], addedCount, updatedCount };
 }
